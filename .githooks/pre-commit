@@ -1,0 +1,10 @@
+
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+echo "[CI] Running Biome lint and formatting..."
+pnpm exec lint-staged
+
+echo "[CI] Pre-commit checks passed."
