@@ -1,3 +1,4 @@
+import { getLogger } from "@orpc/pino";
 import { ORPCError } from "@orpc/server";
 import { and, count, desc, eq, ilike, or } from "drizzle-orm";
 
@@ -13,89 +14,138 @@ import {
 } from "./todo.schema";
 
 export const todoRouter = {
-  list: publicProcedure.input(listTodoSchema).handler(async ({ input }) => {
-    const db = getDb();
+  list: publicProcedure
+    .input(listTodoSchema)
+    .handler(async ({ input, context }) => {
+      const log = getLogger(context);
+      const db = getDb();
 
-    const search = input.search?.trim();
+      const search = input.search?.trim();
 
-    const where = and(
-      input.status ? eq(todos.status, input.status) : undefined,
+      const where = and(
+        input.status ? eq(todos.status, input.status) : undefined,
 
-      input.priority ? eq(todos.priority, input.priority) : undefined,
+        input.priority ? eq(todos.priority, input.priority) : undefined,
 
-      search
-        ? or(
-            ilike(todos.title, `%${search}%`),
-            ilike(todos.description, `%${search}%`),
-          )
-        : undefined,
-    );
+        search
+          ? or(
+              ilike(todos.title, `%${search}%`),
+              ilike(todos.description, `%${search}%`),
+            )
+          : undefined,
+      );
 
-    const offset = (input.page - 1) * input.limit;
+      const offset = (input.page - 1) * input.limit;
 
-    const [items, totalRows] = await Promise.all([
-      db
+      const startedAt = performance.now();
+
+      const [items, totalRows] = await Promise.all([
+        db
+          .select()
+          .from(todos)
+          .where(where)
+          .orderBy(desc(todos.createdAt), desc(todos.id))
+          .limit(input.limit)
+          .offset(offset),
+
+        db.select({ total: count() }).from(todos).where(where),
+      ]);
+
+      const total = totalRows[0]?.total ?? 0;
+
+      log?.debug(
+        {
+          event: "todo.list",
+          page: input.page,
+          limit: input.limit,
+          returnedCount: items.length,
+          total,
+          hasSearch: Boolean(search),
+          statusFilter: input.status ?? null,
+          priorityFilter: input.priority ?? null,
+          durationMs: Math.round(performance.now() - startedAt),
+        },
+        "Todos queried",
+      );
+
+      return {
+        items,
+        total,
+        page: input.page,
+        limit: input.limit,
+        totalPages: Math.ceil(total / input.limit),
+      };
+    }),
+
+  get: publicProcedure
+    .input(todoIdSchema)
+    .handler(async ({ input, context }) => {
+      const log = getLogger(context);
+
+      const [todo] = await getDb()
         .select()
         .from(todos)
-        .where(where)
-        .orderBy(desc(todos.createdAt), desc(todos.id))
-        .limit(input.limit)
-        .offset(offset),
+        .where(eq(todos.id, input.id))
+        .limit(1);
 
-      db.select({ total: count() }).from(todos).where(where),
-    ]);
+      if (!todo) {
+        throw new ORPCError("NOT_FOUND", {
+          message: "Todo not found",
+        });
+      }
 
-    const total = totalRows[0]?.total ?? 0;
+      log?.debug(
+        {
+          event: "todo.fetched",
+          todoId: todo.id,
+        },
+        "Todo fetched",
+      );
 
-    return {
-      items,
-      total,
-      page: input.page,
-      limit: input.limit,
-      totalPages: Math.ceil(total / input.limit),
-    };
-  }),
+      return todo;
+    }),
 
-  get: publicProcedure.input(todoIdSchema).handler(async ({ input }) => {
-    const [todo] = await getDb()
-      .select()
-      .from(todos)
-      .where(eq(todos.id, input.id))
-      .limit(1);
+  create: publicProcedure
+    .input(createTodoSchema)
+    .handler(async ({ input, context }) => {
+      const log = getLogger(context);
 
-    if (!todo) {
-      throw new ORPCError("NOT_FOUND", {
-        message: "Todo not found",
-      });
-    }
+      const [todo] = await getDb()
+        .insert(todos)
+        .values({
+          title: input.title,
+          description: input.description ?? null,
+          status: input.status,
+          priority: input.priority,
+          dueDate: input.dueDate ?? null,
+        })
+        .returning();
 
-    return todo;
-  }),
+      if (!todo) {
+        throw new ORPCError("INTERNAL_SERVER_ERROR", {
+          message: "Unable to create todo",
+        });
+      }
 
-  create: publicProcedure.input(createTodoSchema).handler(async ({ input }) => {
-    const [todo] = await getDb()
-      .insert(todos)
-      .values({
-        title: input.title,
-        description: input.description ?? null,
-        status: input.status,
-        priority: input.priority,
-        dueDate: input.dueDate ?? null,
-      })
-      .returning();
+      log?.info(
+        {
+          event: "todo.created",
+          todoId: todo.id,
+          status: todo.status,
+          priority: todo.priority,
+          hasDueDate: todo.dueDate !== null,
+        },
+        "Todo created successfully",
+      );
 
-    if (!todo) {
-      throw new ORPCError("INTERNAL_SERVER_ERROR", {
-        message: "Unable to create todo",
-      });
-    }
-
-    return todo;
-  }),
+      return todo;
+    }),
 
   update: publicProcedure
     .input(updateTodoInputSchema)
-    .handler(async ({ input }) => {
+    .handler(async ({ input, context }) => {
+      const log = getLogger(context);
+
       const [todo] = await getDb()
         .update(todos)
         .set({
@@ -111,26 +161,49 @@ export const todoRouter = {
         });
       }
 
+      log?.info(
+        {
+          event: "todo.updated",
+          todoId: todo.id,
+          changedFields: Object.keys(input.data),
+          status: todo.status,
+          priority: todo.priority,
+        },
+        "Todo updated successfully",
+      );
+
       return todo;
     }),
 
-  delete: publicProcedure.input(todoIdSchema).handler(async ({ input }) => {
-    const [deleted] = await getDb()
-      .delete(todos)
-      .where(eq(todos.id, input.id))
-      .returning({
-        id: todos.id,
-      });
+  delete: publicProcedure
+    .input(todoIdSchema)
+    .handler(async ({ input, context }) => {
+      const log = getLogger(context);
 
-    if (!deleted) {
-      throw new ORPCError("NOT_FOUND", {
-        message: "Todo not found",
-      });
-    }
+      const [deleted] = await getDb()
+        .delete(todos)
+        .where(eq(todos.id, input.id))
+        .returning({
+          id: todos.id,
+        });
 
-    return {
-      success: true,
-      id: deleted.id,
-    };
-  }),
+      if (!deleted) {
+        throw new ORPCError("NOT_FOUND", {
+          message: "Todo not found",
+        });
+      }
+
+      log?.info(
+        {
+          event: "todo.deleted",
+          todoId: deleted.id,
+        },
+        "Todo deleted successfully",
+      );
+
+      return {
+        success: true,
+        id: deleted.id,
+      };
+    }),
 };

@@ -24,6 +24,7 @@ services:
         condition: service_healthy
 
     restart: unless-stopped
+
     healthcheck:
       test:
         - CMD
@@ -34,6 +35,12 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
   postgres:
     image: postgres:18
@@ -51,12 +58,20 @@ services:
       - postgres_data:/var/lib/postgresql
 
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d app"]
+      test:
+        - CMD-SHELL
+        - pg_isready -U postgres -d app
       interval: 10s
       timeout: 5s
       retries: 5
 
     restart: unless-stopped
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
 volumes:
   postgres_data:

@@ -12,7 +12,8 @@
     "format": "biome format --write",
     "infra-up": "docker compose -f infra/compose/app.yaml up -d --build",
     "ps": "docker ps --format \"table {{.Names}}\t{{.Status}}\t{{.Ports}}\"",
-    "ps-watch": "watch -n 1 'docker ps --format \"table {{.Names}}\t{{.Status}}\t{{.Ports}}\"'"
+    "ps-watch": "watch -n 1 'docker ps --format \"table {{.Names}}\t{{.Status}}\t{{.Ports}}\"'",
+    "next-logs": "docker logs -f --tail 100 -t todo-app-nextjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
