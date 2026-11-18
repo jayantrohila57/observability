@@ -1,4 +1,4 @@
-import { HomeIcon, ListTodoIcon, Pen, PenIcon } from "lucide-react";
+import { ListTodoIcon } from "lucide-react";
 import type * as React from "react";
 import {
   Sidebar,

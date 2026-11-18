@@ -20,7 +20,6 @@ import {
   CheckIcon,
   EllipsisIcon,
   PencilIcon,
-  PlusIcon,
   RotateCcwIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -53,7 +52,6 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { Sheet, SheetPopup } from "@/components/ui/sheet";
 import {
   Table,
   TableBody,
@@ -62,12 +60,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  type Todo,
-  TodoForm,
-  type TodoInput,
-  type TodoStatus,
-} from "./todo-create-form";
+import type { Todo, TodoStatus } from "./todo-create-form";
 
 const statusLabels: Record<TodoStatus, string> = {
   todo: "To do",
@@ -362,8 +355,8 @@ function createColumns(
 export default function TodoList() {
   const [todos, setTodos] = useState<Todo[]>(initialTodos);
   const [query, setQuery] = useState("");
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [editing, setEditing] = useState<Todo | null>(null);
+  const [, setSheetOpen] = useState(false);
+  const [, setEditing] = useState<Todo | null>(null);
   const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([]);
 
   const columns = useMemo(
@@ -415,20 +408,6 @@ export default function TodoList() {
 
   const selectedIds = table.getSelectedRowIds();
   const selectedCount = selectedIds.length;
-
-  const saveTodo = (input: TodoInput) => {
-    setTodos((current) =>
-      editing
-        ? current.map((todo) =>
-            todo.id === editing.id ? { ...todo, ...input } : todo,
-          )
-        : [{ id: crypto.randomUUID(), ...input }, ...current],
-    );
-    table.resetRowSelection();
-    table.setPageIndex(0);
-    setSheetOpen(false);
-    setEditing(null);
-  };
 
   const completeSelected = () => {
     const ids = new Set(selectedIds);
