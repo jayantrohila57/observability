@@ -1,0 +1,20 @@
+
+name: observability
+
+services:
+  nextjs:
+    container_name: poc-nextjs
+
+    build:
+      context: ../..
+      dockerfile: infra/docker/nextjs.Dockerfile
+
+    ports:
+      - "127.0.0.1:3400:3400"
+
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: "3400"
+
+    restart: unless-stopped
