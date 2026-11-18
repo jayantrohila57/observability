@@ -1,17 +1,16 @@
+"use client";
 
-"use client"
-
-import { ListTodo } from "lucide-react"
+import { ListTodo } from "lucide-react";
 
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
 
 export function AppSidebarLogo() {
-  const { toggleSidebar } = useSidebar()
+  const { toggleSidebar } = useSidebar();
 
   return (
     <SidebarMenu>
@@ -27,9 +26,7 @@ export function AppSidebarLogo() {
           </div>
 
           <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-            <span className="truncate font-semibold">
-              TODO
-            </span>
+            <span className="truncate font-semibold">TODO</span>
             <span className="truncate text-xs text-muted-foreground">
               Task Management
             </span>
@@ -37,5 +34,5 @@ export function AppSidebarLogo() {
         </SidebarMenuButton>
       </SidebarMenuItem>
     </SidebarMenu>
-  )
+  );
 }
