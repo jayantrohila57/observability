@@ -1,8 +1,12 @@
-import { db } from "@/db";
+import { connection } from "next/server";
+
+import { getDb } from "@/db";
 import { todos } from "@/db/schema";
 
 export async function GET() {
-  const result = await db.select().from(todos);
+  await connection();
+
+  const result = await getDb().select().from(todos);
 
   return Response.json(result);
 }
