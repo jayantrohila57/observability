@@ -8,6 +8,13 @@
       "when": 1794999338399,
       "tag": "0000_stale_vin_gonzales",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795004377472,
+      "tag": "0001_magical_synch",
+      "breakpoints": true
     }
   ]
 }

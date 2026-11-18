@@ -1,6 +1,8 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Fieldset, FieldsetLegend } from "@/components/ui/fieldset";
@@ -21,6 +23,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { orpc } from "@/orpc/client";
 
 export type TodoStatus = "todo" | "in_progress" | "done";
 export type TodoPriority = "low" | "medium" | "high";
@@ -33,7 +36,15 @@ export type TodoInput = {
   dueDate: string | null;
 };
 
-export type Todo = TodoInput & { id: string };
+export type Todo = TodoInput & {
+  id: string;
+};
+
+type TodoFormProps = {
+  initial?: Todo | null;
+  onCancel?: () => void;
+  onSuccess?: () => void;
+};
 
 const statuses = [
   { label: "To do", value: "todo" },
@@ -47,63 +58,126 @@ const priorities = [
   { label: "High", value: "high" },
 ];
 
-export function TodoForm() {
-  const [loading, setLoading] = useState(false);
+const emptyTodo: TodoInput = {
+  title: "",
+  description: null,
+  status: "todo",
+  priority: "medium",
+  dueDate: null,
+};
+
+function getInitialValues(initial?: Todo | null): TodoInput {
+  if (!initial) {
+    return { ...emptyTodo };
+  }
+
+  return {
+    title: initial.title,
+    description: initial.description,
+    status: initial.status,
+    priority: initial.priority,
+    dueDate: initial.dueDate,
+  };
+}
+
+export function TodoForm({
+  initial = null,
+  onCancel,
+  onSuccess,
+}: TodoFormProps) {
+  const queryClient = useQueryClient();
+
+  const [form, setForm] = useState<TodoInput>(() => getInitialValues(initial));
+
   const [error, setError] = useState<string | null>(null);
 
-  const initial: Todo | null = {
-    id: "1",
-    title: "Test Todo",
-    description: "This is a test todo",
-    status: "todo",
-    priority: "medium",
-    dueDate: "2026-11-18",
+  const initialId = useRef(initial?.id ?? null);
+
+  const createTodo = useMutation(orpc.todo.create.mutationOptions());
+
+  const updateTodo = useMutation(orpc.todo.update.mutationOptions());
+
+  const loading = createTodo.isPending || updateTodo.isPending;
+
+  useEffect(() => {
+    const nextId = initial?.id ?? null;
+
+    if (initialId.current === nextId) {
+      return;
+    }
+
+    initialId.current = nextId;
+    setForm(getInitialValues(initial));
+    setError(null);
+  }, [initial]);
+
+  const updateField = <K extends keyof TodoInput>(
+    field: K,
+    value: TodoInput[K],
+  ) => {
+    setForm((current) => ({
+      ...current,
+      [field]: value,
+    }));
+
+    if (error) {
+      setError(null);
+    }
   };
-  const onSave = async (input: TodoInput) => {
-    console.log("Todo saved", input);
-  };
-  const onCancel = () => {
-    console.log("Todo cancelled");
-  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (loading) return;
 
-    const data = new FormData(event.currentTarget);
-    const title = String(data.get("title") ?? "").trim();
-    const description = String(data.get("description") ?? "").trim();
-    const rawStatus = data.get("status");
-    const rawPriority = data.get("priority");
-    const dueDate = String(data.get("dueDate") ?? "");
-
-    if (!title) {
-      setError("A title is required.");
+    if (loading) {
       return;
     }
 
     const input: TodoInput = {
-      title,
-      description: description || null,
-      status:
-        rawStatus === "done" || rawStatus === "in_progress"
-          ? rawStatus
-          : "todo",
-      priority:
-        rawPriority === "low" || rawPriority === "high"
-          ? rawPriority
-          : "medium",
-      dueDate: dueDate || null,
+      title: form.title.trim(),
+      description: form.description?.trim() || null,
+      status: form.status,
+      priority: form.priority,
+      dueDate: form.dueDate || null,
     };
 
-    setLoading(true);
+    if (!input.title) {
+      setError("A title is required.");
+      return;
+    }
+
+    if (input.title.length > 160) {
+      setError("Title cannot exceed 160 characters.");
+      return;
+    }
+
+    if (input.description && input.description.length > 2000) {
+      setError("Description cannot exceed 2000 characters.");
+      return;
+    }
+
     setError(null);
 
     try {
-      await onSave(input);
+      if (initial) {
+        await updateTodo.mutateAsync({
+          id: initial.id,
+          data: input,
+        });
+      } else {
+        await createTodo.mutateAsync(input);
+      }
+
+      await queryClient.invalidateQueries({
+        queryKey: orpc.todo.list.key(),
+      });
+
+      if (!initial) {
+        setForm(getInitialValues(null));
+      }
+
+      onSuccess?.();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save todo.");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -111,6 +185,7 @@ export function TodoForm() {
     <>
       <SheetHeader>
         <SheetTitle>{initial ? "Edit Todo" : "Create Todo"}</SheetTitle>
+
         <SheetDescription>
           {initial
             ? "Update the task details."
@@ -120,46 +195,64 @@ export function TodoForm() {
 
       <Form className="contents" onSubmit={handleSubmit}>
         <SheetPanel>
-          <Fieldset className="flex w-full flex-col gap-6">
+          <Fieldset className="flex w-full flex-col gap-6" disabled={loading}>
             <FieldsetLegend>Task Details</FieldsetLegend>
 
             <Field>
               <FieldLabel htmlFor="todo-title">Title</FieldLabel>
+
               <Input
                 autoFocus
-                defaultValue={initial?.title ?? ""}
                 id="todo-title"
                 maxLength={160}
                 name="title"
+                onChange={(event) => updateField("title", event.target.value)}
                 placeholder="What needs to be done?"
                 required
+                value={form.title}
               />
             </Field>
 
             <Field>
               <FieldLabel htmlFor="todo-description">Description</FieldLabel>
+
               <Textarea
-                defaultValue={initial?.description ?? ""}
                 id="todo-description"
                 maxLength={2000}
                 name="description"
+                onChange={(event) =>
+                  updateField("description", event.target.value)
+                }
                 placeholder="Add optional details..."
                 rows={4}
+                value={form.description ?? ""}
               />
+
               <FieldDescription>Optional task details.</FieldDescription>
             </Field>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="todo-status">Status</FieldLabel>
+
                 <Select
-                  defaultValue={initial?.status ?? "todo"}
                   items={statuses}
                   name="status"
+                  onValueChange={(value) => {
+                    if (
+                      value === "todo" ||
+                      value === "in_progress" ||
+                      value === "done"
+                    ) {
+                      updateField("status", value);
+                    }
+                  }}
+                  value={form.status}
                 >
                   <SelectTrigger id="todo-status">
                     <SelectValue />
                   </SelectTrigger>
+
                   <SelectPopup>
                     {statuses.map((item) => (
                       <SelectItem key={item.value} value={item.value}>
@@ -172,14 +265,25 @@ export function TodoForm() {
 
               <Field>
                 <FieldLabel htmlFor="todo-priority">Priority</FieldLabel>
+
                 <Select
-                  defaultValue={initial?.priority ?? "medium"}
                   items={priorities}
                   name="priority"
+                  onValueChange={(value) => {
+                    if (
+                      value === "low" ||
+                      value === "medium" ||
+                      value === "high"
+                    ) {
+                      updateField("priority", value);
+                    }
+                  }}
+                  value={form.priority}
                 >
                   <SelectTrigger id="todo-priority">
                     <SelectValue />
                   </SelectTrigger>
+
                   <SelectPopup>
                     {priorities.map((item) => (
                       <SelectItem key={item.value} value={item.value}>
@@ -193,12 +297,17 @@ export function TodoForm() {
 
             <Field>
               <FieldLabel htmlFor="todo-due-date">Due Date</FieldLabel>
+
               <Input
-                defaultValue={initial?.dueDate ?? ""}
                 id="todo-due-date"
                 name="dueDate"
+                onChange={(event) =>
+                  updateField("dueDate", event.target.value || null)
+                }
                 type="date"
+                value={form.dueDate ?? ""}
               />
+
               <FieldDescription>Optional deadline.</FieldDescription>
             </Field>
           </Fieldset>
@@ -210,6 +319,7 @@ export function TodoForm() {
               {error}
             </p>
           )}
+
           <Button
             disabled={loading}
             onClick={onCancel}
@@ -218,6 +328,7 @@ export function TodoForm() {
           >
             Cancel
           </Button>
+
           <Button loading={loading} type="submit">
             {initial ? "Save Changes" : "Create Todo"}
           </Button>

@@ -1,4 +1,19 @@
-import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  date,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+export const todoStatus = pgEnum("todo_status", [
+  "todo",
+  "in_progress",
+  "done",
+]);
+
+export const todoPriority = pgEnum("todo_priority", ["low", "medium", "high"]);
 
 export const todos = pgTable("todos", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -6,7 +21,9 @@ export const todos = pgTable("todos", {
   title: text("title").notNull(),
   description: text("description"),
 
-  completed: boolean("completed").default(false).notNull(),
+  status: todoStatus("status").default("todo").notNull(),
+  priority: todoPriority("priority").default("medium").notNull(),
+  dueDate: date("due_date", { mode: "string" }),
 
   createdAt: timestamp("created_at", {
     withTimezone: true,
