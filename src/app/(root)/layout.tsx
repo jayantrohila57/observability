@@ -1,6 +1,6 @@
-import { AppSidebar } from "@/components/sidebar/app-sidebar";
-import { AppSidebarHeader } from "@/components/sidebar/app-sidebar-header";
-import { AppSidebarMain } from "@/components/sidebar/app-sidebar-main";
+import { AppSidebar } from "@/components/layout/app-sidebar";
+import { AppSidebarHeader } from "@/components/layout/app-sidebar-header";
+import { AppSidebarMain } from "@/components/layout/app-sidebar-main";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 

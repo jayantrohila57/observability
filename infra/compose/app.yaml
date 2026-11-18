@@ -73,5 +73,37 @@ services:
         max-size: "10m"
         max-file: "5"
 
+
+  
+  loki:
+    image: grafana/loki:3.7.10
+    container_name: todo-app-loki
+
+    command:
+      - -config.file=/etc/loki/config.yaml
+
+    ports:
+      - "127.0.0.1:3100:3100"
+
+    volumes:
+      - ../observability/loki/config.yaml:/etc/loki/config.yaml:ro
+      - loki_data:/loki
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "/usr/bin/loki", "-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
 volumes:
   postgres_data:
+  loki_data:

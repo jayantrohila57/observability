@@ -1,4 +1,3 @@
-import { ThemeToggle } from "../theme/theme-toggle";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -7,6 +6,7 @@ import {
 } from "../ui/breadcrumb";
 import { Separator } from "../ui/separator";
 import { SidebarTrigger } from "../ui/sidebar";
+import { ThemeToggle } from "./theme-toggle";
 
 export function AppSidebarHeader() {
   return (
