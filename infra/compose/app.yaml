@@ -102,8 +102,6 @@ services:
     depends_on:
       loki:
         condition: service_healthy
-      tempo:
-        condition: service_healthy
         
     restart: unless-stopped
 
@@ -150,12 +148,13 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
-
+    
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "5"
+    
 
   tempo:
     image: grafana/tempo:3.1.1
@@ -178,8 +177,8 @@ services:
       test: ["CMD", "/tempo", "--health"]
       interval: 10s
       timeout: 5s
-      retries: 6
-      start_period: 30s
+      retries: 12
+      start_period: 60s
 
     logging:
       driver: json-file

@@ -1,32 +1,25 @@
-apiVersion: 1
+stream_over_http_enabled: true
 
-datasources:
-  - name: Tempo
-    uid: tempo
-    type: tempo
-    access: proxy
-    url: http://tempo:3200
-    isDefault: false
-    editable: false
+server:
+  http_listen_port: 3200
+  log_level: info
 
-    jsonData:
-      nodeGraph:
-        enabled: true
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: "0.0.0.0:4317"
+        http:
+          endpoint: "0.0.0.0:4318"
 
-      search:
-        hide: false
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /var/tempo/wal
+    local:
+      path: /var/tempo/blocks
 
-      tracesToLogsV2:
-        datasourceUid: loki
-        spanStartTimeShift: "-5s"
-        spanEndTimeShift: "5s"
-
-        tags:
-          - key: service.name
-            value: container
-
-        filterByTraceID: false
-        filterBySpanID: false
-        customQuery: true
-
-        query: '{$${__tags}} | json | traceId="$${__trace.traceId}"'
+usage_report:
+  reporting_enabled: false

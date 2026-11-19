@@ -8,8 +8,25 @@ datasources:
     url: http://tempo:3200
     isDefault: false
     editable: false
+
     jsonData:
       nodeGraph:
         enabled: true
+
       search:
         hide: false
+
+      tracesToLogsV2:
+        datasourceUid: loki
+        spanStartTimeShift: "-5s"
+        spanEndTimeShift: "5s"
+
+        tags:
+          - key: service.name
+            value: container
+
+        filterByTraceID: false
+        filterBySpanID: false
+        customQuery: true
+
+        query: '{$${__tags}} | json | traceId="$${__trace.traceId}"'
