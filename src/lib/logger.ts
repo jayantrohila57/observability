@@ -1,5 +1,6 @@
 import "server-only";
 
+import { context, isSpanContextValid, trace } from "@opentelemetry/api";
 import pino from "pino";
 
 const LOG_LEVELS = [
@@ -20,6 +21,25 @@ function getLogLevel(): LogLevel {
   return LOG_LEVELS.find((level) => level === configured) ?? "info";
 }
 
+function getTraceContext() {
+  const span = trace.getSpan(context.active());
+
+  if (!span) {
+    return {};
+  }
+
+  const spanContext = span.spanContext();
+
+  if (!isSpanContextValid(spanContext)) {
+    return {};
+  }
+
+  return {
+    traceId: spanContext.traceId,
+    spanId: spanContext.spanId,
+  };
+}
+
 export const logger = pino({
   level: getLogLevel(),
 
@@ -35,6 +55,10 @@ export const logger = pino({
 
   serializers: {
     err: pino.stdSerializers.err,
+  },
+
+  mixin() {
+    return getTraceContext();
   },
 
   redact: {
