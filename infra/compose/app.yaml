@@ -193,6 +193,7 @@ services:
       - --config.file=/etc/prometheus/prometheus.yaml
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=7d
+      - --web.enable-remote-write-receiver
 
     ports:
       - "127.0.0.1:3104:9090"
@@ -269,7 +270,7 @@ services:
 
 
   node-exporter:
-    image: prom/node-exporter:v1.12.1-distroless
+    image: prom/node-exporter:v1.12.1-busybox
     container_name: todo-app-node-exporter
 
     command:
