@@ -16,8 +16,16 @@ services:
       NODE_ENV: production
       HOSTNAME: 0.0.0.0
       PORT: "3400"
+
       LOG_LEVEL: info
+
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/app
+
+      OTEL_SERVICE_NAME: todo-app-nextjs
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_SAMPLER: always_on
+      NEXT_OTEL_VERBOSE: "1"
 
     depends_on:
       postgres:
@@ -94,7 +102,9 @@ services:
     depends_on:
       loki:
         condition: service_healthy
-
+      tempo:
+        condition: service_healthy
+        
     restart: unless-stopped
 
     healthcheck:
@@ -147,6 +157,38 @@ services:
         max-size: "10m"
         max-file: "5"
 
+  
+  tempo:
+    image: grafana/tempo:3.1.1
+    container_name: todo-app-tempo
+
+    command:
+      - -target=all
+      - -config.file=/etc/tempo/config.yaml
+
+    ports:
+      - "127.0.0.1:3103:3200"
+
+    volumes:
+      - ../observability/tempo/config.yaml:/etc/tempo/config.yaml:ro
+      - tempo_data:/var/tempo
+
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "/tempo", "--health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+
 
   grafana:
     image: grafana/grafana:13.3.1
@@ -157,14 +199,14 @@ services:
 
     environment:
       GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-local}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-jayant}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
 
     volumes:
       - grafana_data:/var/lib/grafana
       - ../observability/grafana/provisioning/datasources/loki.yaml:/etc/grafana/provisioning/datasources/loki.yaml:ro
-
+      - ../observability/grafana/provisioning/datasources/tempo.yaml:/etc/grafana/provisioning/datasources/tempo.yaml:ro
     depends_on:
       loki:
         condition: service_healthy
@@ -195,3 +237,4 @@ volumes:
   loki_data:
   alloy_data:
   grafana_data:
+  tempo_data:

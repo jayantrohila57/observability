@@ -18,6 +18,8 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@daypicker/react": "^10.0.2",
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/api-logs": "^0.223.0",
     "@orpc/client": "^2.0.0-beta.50",
     "@orpc/openapi": "^1.16.2",
     "@orpc/pino": "2.0.0-beta.50",
@@ -25,6 +27,7 @@
     "@orpc/tanstack-query": "^2.0.0-beta.50",
     "@tanstack/react-query": "^5.107.2",
     "@tanstack/react-table": "^9.3.1",
+    "@vercel/otel": "^2.3.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cn": "^0.5.2",
