@@ -8,3 +8,8 @@ datasources:
     url: http://tempo:3200
     isDefault: false
     editable: false
+    jsonData:
+      nodeGraph:
+        enabled: true
+      search:
+        hide: false

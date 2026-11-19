@@ -10,7 +10,10 @@
     "fix": "biome check --write .",
     "fix:all": "biome check --write --unsafe .",
     "format": "biome format --write",
-    "infra-up": "docker compose -f infra/compose/app.yaml up -d --build",
+    "infra-up": "docker compose -f infra/compose/app.yaml up -d --build --force-recreate",
+    "infra-down": "docker compose -f infra/compose/app.yaml down",
+    "infra-restart": "docker compose -f infra/compose/app.yaml up -d --force-recreate",
+    "infra-status": "docker compose -f infra/compose/app.yaml ps",
     "ps": "docker ps --format \"table {{.Names}}\t{{.Status}}\t{{.Ports}}\"",
     "ps-watch": "watch -n 1 'docker ps --format \"table {{.Names}}\t{{.Status}}\t{{.Ports}}\"'",
     "next-logs": "docker logs -f --tail 100 -t todo-app-nextjs"
