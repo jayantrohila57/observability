@@ -155,7 +155,6 @@ services:
         max-size: "10m"
         max-file: "5"
     
-
   tempo:
     image: grafana/tempo:3.1.1
     container_name: todo-app-tempo
@@ -267,6 +266,36 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+
+  node-exporter:
+    image: prom/node-exporter:v1.12.1-distroless
+    container_name: todo-app-node-exporter
+
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --path.rootfs=/rootfs
+      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
+
+    pid: host
+
+    ports:
+      - "127.0.0.1:3105:9100"
+
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro,rslave
+
+    restart: unless-stopped
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 
 volumes:
   postgres_data:
