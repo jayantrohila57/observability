@@ -193,6 +193,9 @@ importers:
       '@orpc/openapi':
         specifier: ^1.16.2
         version: 1.16.2(@opentelemetry/api@1.10.0)
+      '@orpc/opentelemetry':
+        specifier: 2.0.0-beta.51
+        version: 2.0.0-beta.51(@opentelemetry/api@1.10.0)(@opentelemetry/instrumentation@0.223.2(@opentelemetry/api@1.10.0))
       '@orpc/pino':
         specifier: 2.0.0-beta.50
         version: 2.0.0-beta.50(pino@10.4.0)
@@ -1370,6 +1373,12 @@ packages:
       swagger-ui:
         optional: true
 
+  '@orpc/opentelemetry@2.0.0-beta.51':
+    resolution: {integrity: sha512-gQQbqWFK4Y8ciU1dKBzu/Hre8Hiob8J2iqmfrCay0Dpw1TY9cCWLvDZVFgfVfUproWA6PBbgEK+uH59LYyRlhw==}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.9.0'
+      '@opentelemetry/instrumentation': '>=0.203.0'
+
   '@orpc/pino@2.0.0-beta.50':
     resolution: {integrity: sha512-cU61c2rqKFjXSi76rAiRcCw7PaTw7J+HaBAQS8GXB19qd7u+TcQXS1/Qn5NE8ngnS02FBP9OZCzSMJpsS+Ayrw==}
     peerDependencies:
@@ -1407,6 +1416,9 @@ packages:
 
   '@orpc/shared@2.0.0-beta.50':
     resolution: {integrity: sha512-zgn4/pijNdQDiQ6FsFhTYV9MwpPmMoRyFl9mMOtkjRnkceHdMQ/hLKMkX5t5etVD6e37k7cHdAaETM6UI6WMNw==}
+
+  '@orpc/shared@2.0.0-beta.51':
+    resolution: {integrity: sha512-fufQa2bhMfzB44Q5LmbbcZbdFBVn03ZtV+8DM723CWUQlDej4eAFmwz80D6cdf4JrhpGXnT0yQtaeDp3woEcSQ==}
 
   '@orpc/standard-server-aws-lambda@1.16.2':
     resolution: {integrity: sha512-in3TYXpwp0+5++Kgk2M69lSExE4R7cz7+X9SjDpfZjtmlOt3Fkxo5bP8u5Ah3Xyk7flkcqMb3i4Yc9VUrTMhlw==}
@@ -3747,6 +3759,12 @@ snapshots:
       - crossws
       - fastify
 
+  '@orpc/opentelemetry@2.0.0-beta.51(@opentelemetry/api@1.10.0)(@opentelemetry/instrumentation@0.223.2(@opentelemetry/api@1.10.0))':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/instrumentation': 0.223.2(@opentelemetry/api@1.10.0)
+      '@orpc/shared': 2.0.0-beta.51
+
   '@orpc/pino@2.0.0-beta.50(pino@10.4.0)':
     dependencies:
       '@orpc/client': 2.0.0-beta.50
@@ -3796,6 +3814,11 @@ snapshots:
       '@opentelemetry/api': 1.10.0
 
   '@orpc/shared@2.0.0-beta.50':
+    dependencies:
+      '@standard-server/shared': 0.16.0
+      type-fest: 5.10.0
+
+  '@orpc/shared@2.0.0-beta.51':
     dependencies:
       '@standard-server/shared': 0.16.0
       type-fest: 5.10.0
