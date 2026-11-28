@@ -34,14 +34,18 @@ import {
   TODO_FLOATING_SHELL_PILL_INNER_CLASS,
   TODO_FLOATING_SHELL_PILL_OUTER_CLASS,
 } from "../constants/floating-shell";
+import { TODO_QUICK_ACTION_BUTTON_CLASS } from "../constants/todo-quick-actions";
 import { useTodoListStore } from "../hooks/use-todo-list-store";
-import { TodoPriorityIcon, TodoStatusIcon } from "./todo-icons";
+import {
+  TodoPrioritySelectRow,
+  TodoStatusSelectRow,
+} from "./todo-workflow-select-rows";
 
 type TodoTableSelectionBarProps = {
   className?: string;
 };
 
-const actionButtonClass = "h-8 rounded-full px-2.5 text-sm";
+const actionButtonClass = TODO_QUICK_ACTION_BUTTON_CLASS;
 
 export function TodoTableSelectionBar({
   className,
@@ -151,7 +155,7 @@ export function TodoTableSelectionBar({
                   />
                   <span className="hidden sm:inline">Status</span>
                 </MenuTrigger>
-                <MenuPopup align="center">
+                <MenuPopup align="center" className="min-w-[17.5rem]">
                   {TODO_STATUSES.map((item) => (
                     <MenuItem
                       key={item.value}
@@ -160,8 +164,7 @@ export function TodoTableSelectionBar({
                         setStatus(item.value);
                       }}
                     >
-                      <TodoStatusIcon status={item.value} />
-                      {item.label}
+                      <TodoStatusSelectRow status={item.value} />
                     </MenuItem>
                   ))}
                 </MenuPopup>
@@ -188,7 +191,7 @@ export function TodoTableSelectionBar({
                   />
                   <span className="hidden sm:inline">Priority</span>
                 </MenuTrigger>
-                <MenuPopup align="center">
+                <MenuPopup align="center" className="min-w-[17.5rem]">
                   {TODO_PRIORITIES.map((item) => (
                     <MenuItem
                       key={item.value}
@@ -197,8 +200,7 @@ export function TodoTableSelectionBar({
                         setPriority(item.value);
                       }}
                     >
-                      <TodoPriorityIcon priority={item.value} />
-                      {item.label}
+                      <TodoPrioritySelectRow priority={item.value} />
                     </MenuItem>
                   ))}
                 </MenuPopup>

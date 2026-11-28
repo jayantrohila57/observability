@@ -38,6 +38,12 @@ export function parseListTodoQuery(
       readStringParam(params, "dueFrom") ?? readStringParam(params, "dueDate"),
     dueTo:
       readStringParam(params, "dueTo") ?? readStringParam(params, "dueDate"),
+    overdue: (() => {
+      const raw = params.get("overdue");
+      if (raw === "1" || raw === "true") return true;
+      return undefined;
+    })(),
+    priorityBand: readStringParam(params, "priorityBand"),
     sortBy: readStringParam(params, "sortBy"),
     sortOrder: readStringParam(params, "sortOrder"),
   });

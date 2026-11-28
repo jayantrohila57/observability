@@ -1,3 +1,5 @@
+import { PRIORITY_TEXT_CLASS, STATUS_TEXT_CLASS } from "@/lib/workflow-colors";
+
 import type {
   TodoFormValues,
   TodoListSortBy,
@@ -5,6 +7,10 @@ import type {
   TodoPriority,
   TodoStatus,
 } from "./todo.types";
+import {
+  TODO_PRIORITY_WORKFLOW_ORDER,
+  TODO_STATUS_WORKFLOW_ORDER,
+} from "./todo-enums";
 
 export const DEFAULT_PAGE_SIZE = 20;
 
@@ -109,17 +115,40 @@ export const TODO_COLUMN_DEFAULT_SORT_ORDER = {
 /** Select value meaning “no filter” for list toolbar filters. */
 export const LIST_FILTER_ALL = "__all__" as const;
 
-export const TODO_STATUSES: { label: string; value: TodoStatus }[] = [
-  { label: "To do", value: "todo" },
-  { label: "In progress", value: "in_progress" },
-  { label: "Done", value: "done" },
-];
+export const STATUS_LABELS: Record<TodoStatus, string> = {
+  backlog: "Backlog",
+  todo: "To do",
+  in_progress: "In progress",
+  on_hold: "On hold",
+  blocked: "Blocked",
+  done: "Done",
+  cancelled: "Cancelled",
+};
 
-export const TODO_PRIORITIES: { label: string; value: TodoPriority }[] = [
-  { label: "Low", value: "low" },
-  { label: "Medium", value: "medium" },
-  { label: "High", value: "high" },
-];
+export const PRIORITY_LABELS: Record<TodoPriority, string> = {
+  none: "None",
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+  urgent: "Urgent",
+};
+
+export const STATUS_ICON_COLORS: Record<TodoStatus, string> = STATUS_TEXT_CLASS;
+
+export const PRIORITY_ICON_COLORS: Record<TodoPriority, string> =
+  PRIORITY_TEXT_CLASS;
+
+export const TODO_STATUSES: { label: string; value: TodoStatus }[] =
+  TODO_STATUS_WORKFLOW_ORDER.map((value) => ({
+    value,
+    label: STATUS_LABELS[value],
+  }));
+
+export const TODO_PRIORITIES: { label: string; value: TodoPriority }[] =
+  TODO_PRIORITY_WORKFLOW_ORDER.map((value) => ({
+    value,
+    label: PRIORITY_LABELS[value],
+  }));
 
 export const TODO_STATUS_FILTER_ITEMS = [
   { label: "Any status", value: LIST_FILTER_ALL },
@@ -130,30 +159,6 @@ export const TODO_PRIORITY_FILTER_ITEMS = [
   { label: "Any priority", value: LIST_FILTER_ALL },
   ...TODO_PRIORITIES,
 ] as const;
-
-export const STATUS_LABELS: Record<TodoStatus, string> = {
-  todo: "To do",
-  in_progress: "In progress",
-  done: "Done",
-};
-
-export const STATUS_ICON_COLORS: Record<TodoStatus, string> = {
-  todo: "text-muted-foreground",
-  in_progress: "text-blue-500",
-  done: "text-emerald-500",
-};
-
-export const PRIORITY_LABELS: Record<TodoPriority, string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-};
-
-export const PRIORITY_ICON_COLORS: Record<TodoPriority, string> = {
-  low: "text-muted-foreground",
-  medium: "text-amber-500",
-  high: "text-rose-500",
-};
 
 export const EMPTY_TODO_FORM: TodoFormValues = {
   title: "",

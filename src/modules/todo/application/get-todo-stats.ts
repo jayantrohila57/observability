@@ -20,19 +20,37 @@ export async function getTodoStats(
   const [row] = await db
     .select({
       total: count(),
+      backlog: sql<number>`count(*) filter (where ${todos.status} = 'backlog')::int`,
       todo: sql<number>`count(*) filter (where ${todos.status} = 'todo')::int`,
       inProgress: sql<number>`count(*) filter (where ${todos.status} = 'in_progress')::int`,
+      onHold: sql<number>`count(*) filter (where ${todos.status} = 'on_hold')::int`,
+      blocked: sql<number>`count(*) filter (where ${todos.status} = 'blocked')::int`,
       done: sql<number>`count(*) filter (where ${todos.status} = 'done')::int`,
-      overdue: sql<number>`count(*) filter (where ${todos.status} <> 'done' and ${todos.dueDate} is not null and ${todos.dueDate} < ${today})::int`,
+      cancelled: sql<number>`count(*) filter (where ${todos.status} = 'cancelled')::int`,
+      overdue: sql<number>`count(*) filter (where ${todos.status} not in ('done', 'cancelled') and ${todos.dueDate} is not null and ${todos.dueDate} < ${today})::int`,
+      priorityNone: sql<number>`count(*) filter (where ${todos.priority} = 'none')::int`,
+      priorityLow: sql<number>`count(*) filter (where ${todos.priority} = 'low')::int`,
+      priorityMedium: sql<number>`count(*) filter (where ${todos.priority} = 'medium')::int`,
+      priorityHigh: sql<number>`count(*) filter (where ${todos.priority} = 'high')::int`,
+      priorityUrgent: sql<number>`count(*) filter (where ${todos.priority} = 'urgent')::int`,
     })
     .from(todos)
     .where(scopeFilter);
 
   return {
     total: row?.total ?? 0,
+    backlog: row?.backlog ?? 0,
     todo: row?.todo ?? 0,
     inProgress: row?.inProgress ?? 0,
+    onHold: row?.onHold ?? 0,
+    blocked: row?.blocked ?? 0,
     done: row?.done ?? 0,
+    cancelled: row?.cancelled ?? 0,
     overdue: row?.overdue ?? 0,
+    priorityNone: row?.priorityNone ?? 0,
+    priorityLow: row?.priorityLow ?? 0,
+    priorityMedium: row?.priorityMedium ?? 0,
+    priorityHigh: row?.priorityHigh ?? 0,
+    priorityUrgent: row?.priorityUrgent ?? 0,
   };
 }

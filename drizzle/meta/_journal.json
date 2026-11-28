@@ -22,6 +22,34 @@
       "when": 1795860625814,
       "tag": "0002_todo_archived_at",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795862110050,
+      "tag": "0003_todo_deleted_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795862558390,
+      "tag": "0004_todo_activity_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795863831008,
+      "tag": "0005_todo_versioning",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795865000000,
+      "tag": "0006_expand_todo_enums",
+      "breakpoints": true
     }
   ]
 }

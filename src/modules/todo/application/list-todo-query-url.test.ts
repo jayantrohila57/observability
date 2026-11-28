@@ -18,6 +18,8 @@ describe("serializeListTodoQuery", () => {
         statusFilter: null,
         priorityFilter: null,
         dueDateRangeFilter: null,
+        overdueFilter: false,
+        priorityBandFilter: null,
         sortBy: "createdAt",
         sortOrder: "desc",
       }),
@@ -30,11 +32,13 @@ describe("serializeListTodoQuery", () => {
       pageSize: 50 as const,
       debouncedSearch: "deploy",
       statusFilter: "in_progress" as const,
-      priorityFilter: "high" as const,
+      priorityFilter: null,
       dueDateRangeFilter: {
         from: "2026-11-10",
         to: "2026-11-18",
       },
+      overdueFilter: true,
+      priorityBandFilter: "high_urgent" as const,
       sortBy: "title" as const,
       sortOrder: "asc" as const,
     };

@@ -1,7 +1,11 @@
-export default function ActivityPage() {
+import { Suspense } from "react";
+
+import { ActivityPage } from "@/modules/activity";
+
+export default function ActivityRoutePage() {
   return (
-    <p className="text-muted-foreground text-sm">
-      Recent todo changes and events will show up here.
-    </p>
+    <Suspense fallback={null}>
+      <ActivityPage />
+    </Suspense>
   );
 }

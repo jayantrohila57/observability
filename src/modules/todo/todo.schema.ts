@@ -2,10 +2,15 @@ import { z } from "zod";
 
 import { todoListScopeSchema } from "./application/todo-list-scope";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "./domain/todo.constants";
+import {
+  TODO_PRIORITY_VALUES,
+  TODO_STATUS_VALUES,
+} from "./domain/todo-enum-values";
+import { TODO_LIST_PRIORITY_BAND_VALUES } from "./domain/todo-list-priority-band";
 
-export const todoStatusSchema = z.enum(["todo", "in_progress", "done"]);
+export const todoStatusSchema = z.enum(TODO_STATUS_VALUES);
 
-export const todoPrioritySchema = z.enum(["low", "medium", "high"]);
+export const todoPrioritySchema = z.enum(TODO_PRIORITY_VALUES);
 
 export const todoIdSchema = z.object({
   id: z.uuid(),
@@ -110,6 +115,10 @@ export const listTodoQuerySchema = z
     dueFrom: z.iso.date().optional(),
 
     dueTo: z.iso.date().optional(),
+
+    overdue: z.coerce.boolean().optional(),
+
+    priorityBand: z.enum(TODO_LIST_PRIORITY_BAND_VALUES).optional(),
 
     sortBy: listTodoSortBySchema.default("createdAt"),
 

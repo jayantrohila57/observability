@@ -38,11 +38,15 @@ import {
   isoDateFromCalendarSelection,
   parseIsoDueDate,
 } from "../domain/todo-dates";
+import { isTodoPriority, isTodoStatus } from "../domain/todo-enums";
 import { useTodoStore } from "../state/use-todo-store";
 import { TodoFieldLabel } from "./components/todo-field-label";
 import { TodoPriorityIcon, TodoStatusIcon } from "./components/todo-icons";
-import { TodoSelectItemLabel } from "./components/todo-select-item-label";
 import { TodoSelectTriggerValue } from "./components/todo-select-trigger-value";
+import {
+  TodoPrioritySelectRow,
+  TodoStatusSelectRow,
+} from "./components/todo-workflow-select-rows";
 
 export function TodoForm() {
   const formValues = useTodoStore((state) => state.formValues);
@@ -133,11 +137,7 @@ export function TodoForm() {
                 items={TODO_STATUSES}
                 name="status"
                 onValueChange={(value) => {
-                  if (
-                    value === "todo" ||
-                    value === "in_progress" ||
-                    value === "done"
-                  ) {
+                  if (value && isTodoStatus(value)) {
                     updateFormField("status", value);
                   }
                 }}
@@ -146,12 +146,15 @@ export function TodoForm() {
                 <TodoSelectTriggerValue
                   leading={<TodoStatusIcon status={status} />}
                 />
-                <SelectPopup>
+                <SelectPopup
+                  alignItemWithTrigger={false}
+                  className="min-w-[17.5rem]"
+                >
                   {TODO_STATUSES.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
-                      <TodoSelectItemLabel
-                        icon={<TodoStatusIcon status={item.value} />}
-                        label={item.label}
+                      <TodoStatusSelectRow
+                        selected={formValues.status === item.value}
+                        status={item.value}
                       />
                     </SelectItem>
                   ))}
@@ -165,11 +168,7 @@ export function TodoForm() {
                 items={TODO_PRIORITIES}
                 name="priority"
                 onValueChange={(value) => {
-                  if (
-                    value === "low" ||
-                    value === "medium" ||
-                    value === "high"
-                  ) {
+                  if (value && isTodoPriority(value)) {
                     updateFormField("priority", value);
                   }
                 }}
@@ -178,12 +177,15 @@ export function TodoForm() {
                 <TodoSelectTriggerValue
                   leading={<TodoPriorityIcon priority={priority} />}
                 />
-                <SelectPopup>
+                <SelectPopup
+                  alignItemWithTrigger={false}
+                  className="min-w-[17.5rem]"
+                >
                   {TODO_PRIORITIES.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
-                      <TodoSelectItemLabel
-                        icon={<TodoPriorityIcon priority={item.value} />}
-                        label={item.label}
+                      <TodoPrioritySelectRow
+                        priority={item.value}
+                        selected={formValues.priority === item.value}
                       />
                     </SelectItem>
                   ))}

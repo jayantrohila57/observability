@@ -24,4 +24,6 @@ export const selectHasListFiltersActive = (state: TodoStore) =>
   state.search.trim().length > 0 ||
   state.statusFilter !== null ||
   state.priorityFilter !== null ||
-  state.dueDateRangeFilter !== null;
+  state.priorityBandFilter !== null ||
+  state.dueDateRangeFilter !== null ||
+  state.overdueFilter;

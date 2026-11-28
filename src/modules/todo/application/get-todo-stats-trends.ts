@@ -13,20 +13,40 @@ function buildTrendStartDate(): string {
   return formatIsoDueDate(start);
 }
 
+const emptySeries = () =>
+  Array.from({ length: TODO_STATS_TREND_DAYS }, () => 0);
+
+const priorityTrendEmpty = () => ({
+  priorityNone: emptySeries(),
+  priorityLow: emptySeries(),
+  priorityMedium: emptySeries(),
+  priorityHigh: emptySeries(),
+  priorityUrgent: emptySeries(),
+});
+
 const EMPTY_TRENDS: TodoStatsTrends = {
-  total: Array.from({ length: TODO_STATS_TREND_DAYS }, () => 0),
-  todo: Array.from({ length: TODO_STATS_TREND_DAYS }, () => 0),
-  inProgress: Array.from({ length: TODO_STATS_TREND_DAYS }, () => 0),
-  done: Array.from({ length: TODO_STATS_TREND_DAYS }, () => 0),
-  overdue: Array.from({ length: TODO_STATS_TREND_DAYS }, () => 0),
+  total: emptySeries(),
+  backlog: emptySeries(),
+  todo: emptySeries(),
+  inProgress: emptySeries(),
+  onHold: emptySeries(),
+  blocked: emptySeries(),
+  done: emptySeries(),
+  cancelled: emptySeries(),
+  overdue: emptySeries(),
+  ...priorityTrendEmpty(),
 };
 
 type TrendRow = {
   day: string;
   total: number;
+  backlog: number;
   todo: number;
   in_progress: number;
+  on_hold: number;
+  blocked: number;
   done: number;
+  cancelled: number;
   overdue: number;
 };
 
@@ -44,30 +64,63 @@ function activeTrendsQuery(start: string) {
       (
         SELECT count(*)::int FROM todos t
         WHERE t.archived_at IS NULL
+          AND t.deleted_at IS NULL
           AND (t.created_at AT TIME ZONE 'UTC')::date = days.day
       ) AS total,
       (
         SELECT count(*)::int FROM todos t
         WHERE t.archived_at IS NULL
+          AND t.deleted_at IS NULL
+          AND t.status = 'backlog'
+          AND (t.updated_at AT TIME ZONE 'UTC')::date = days.day
+      ) AS backlog,
+      (
+        SELECT count(*)::int FROM todos t
+        WHERE t.archived_at IS NULL
+          AND t.deleted_at IS NULL
           AND (t.created_at AT TIME ZONE 'UTC')::date = days.day
           AND t.status = 'todo'
       ) AS todo,
       (
         SELECT count(*)::int FROM todos t
         WHERE t.archived_at IS NULL
+          AND t.deleted_at IS NULL
           AND t.status = 'in_progress'
           AND (t.updated_at AT TIME ZONE 'UTC')::date = days.day
       ) AS in_progress,
       (
         SELECT count(*)::int FROM todos t
         WHERE t.archived_at IS NULL
+          AND t.deleted_at IS NULL
+          AND t.status = 'on_hold'
+          AND (t.updated_at AT TIME ZONE 'UTC')::date = days.day
+      ) AS on_hold,
+      (
+        SELECT count(*)::int FROM todos t
+        WHERE t.archived_at IS NULL
+          AND t.deleted_at IS NULL
+          AND t.status = 'blocked'
+          AND (t.updated_at AT TIME ZONE 'UTC')::date = days.day
+      ) AS blocked,
+      (
+        SELECT count(*)::int FROM todos t
+        WHERE t.archived_at IS NULL
+          AND t.deleted_at IS NULL
           AND t.status = 'done'
           AND (t.updated_at AT TIME ZONE 'UTC')::date = days.day
       ) AS done,
       (
         SELECT count(*)::int FROM todos t
         WHERE t.archived_at IS NULL
-          AND t.status <> 'done'
+          AND t.deleted_at IS NULL
+          AND t.status = 'cancelled'
+          AND (t.updated_at AT TIME ZONE 'UTC')::date = days.day
+      ) AS cancelled,
+      (
+        SELECT count(*)::int FROM todos t
+        WHERE t.archived_at IS NULL
+          AND t.deleted_at IS NULL
+          AND t.status NOT IN ('done', 'cancelled')
           AND t.due_date IS NOT NULL
           AND t.due_date < days.day
       ) AS overdue
@@ -90,30 +143,63 @@ function archivedTrendsQuery(start: string) {
       (
         SELECT count(*)::int FROM todos t
         WHERE t.archived_at IS NOT NULL
+          AND t.deleted_at IS NULL
           AND (t.archived_at AT TIME ZONE 'UTC')::date = days.day
       ) AS total,
       (
         SELECT count(*)::int FROM todos t
         WHERE t.archived_at IS NOT NULL
+          AND t.deleted_at IS NULL
+          AND (t.archived_at AT TIME ZONE 'UTC')::date = days.day
+          AND t.status = 'backlog'
+      ) AS backlog,
+      (
+        SELECT count(*)::int FROM todos t
+        WHERE t.archived_at IS NOT NULL
+          AND t.deleted_at IS NULL
           AND (t.archived_at AT TIME ZONE 'UTC')::date = days.day
           AND t.status = 'todo'
       ) AS todo,
       (
         SELECT count(*)::int FROM todos t
         WHERE t.archived_at IS NOT NULL
+          AND t.deleted_at IS NULL
           AND (t.archived_at AT TIME ZONE 'UTC')::date = days.day
           AND t.status = 'in_progress'
       ) AS in_progress,
       (
         SELECT count(*)::int FROM todos t
         WHERE t.archived_at IS NOT NULL
+          AND t.deleted_at IS NULL
+          AND (t.archived_at AT TIME ZONE 'UTC')::date = days.day
+          AND t.status = 'on_hold'
+      ) AS on_hold,
+      (
+        SELECT count(*)::int FROM todos t
+        WHERE t.archived_at IS NOT NULL
+          AND t.deleted_at IS NULL
+          AND (t.archived_at AT TIME ZONE 'UTC')::date = days.day
+          AND t.status = 'blocked'
+      ) AS blocked,
+      (
+        SELECT count(*)::int FROM todos t
+        WHERE t.archived_at IS NOT NULL
+          AND t.deleted_at IS NULL
           AND (t.archived_at AT TIME ZONE 'UTC')::date = days.day
           AND t.status = 'done'
       ) AS done,
       (
         SELECT count(*)::int FROM todos t
         WHERE t.archived_at IS NOT NULL
-          AND t.status <> 'done'
+          AND t.deleted_at IS NULL
+          AND (t.archived_at AT TIME ZONE 'UTC')::date = days.day
+          AND t.status = 'cancelled'
+      ) AS cancelled,
+      (
+        SELECT count(*)::int FROM todos t
+        WHERE t.archived_at IS NOT NULL
+          AND t.deleted_at IS NULL
+          AND t.status NOT IN ('done', 'cancelled')
           AND t.due_date IS NOT NULL
           AND t.due_date < days.day
       ) AS overdue
@@ -142,10 +228,15 @@ export async function getTodoStatsTrends(
 
   return {
     total: rows.map((row) => Number(row.total)),
+    backlog: rows.map((row) => Number(row.backlog)),
     todo: rows.map((row) => Number(row.todo)),
     inProgress: rows.map((row) => Number(row.in_progress)),
+    onHold: rows.map((row) => Number(row.on_hold)),
+    blocked: rows.map((row) => Number(row.blocked)),
     done: rows.map((row) => Number(row.done)),
+    cancelled: rows.map((row) => Number(row.cancelled)),
     overdue: rows.map((row) => Number(row.overdue)),
+    ...priorityTrendEmpty(),
   };
 }
 

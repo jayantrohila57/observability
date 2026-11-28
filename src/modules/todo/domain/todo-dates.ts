@@ -1,3 +1,6 @@
+import type { TodoStatus } from "./todo.types";
+import { isTerminalTodoStatus } from "./todo-enums";
+
 /** Parse `YYYY-MM-DD` without timezone shift. */
 export function parseIsoDueDate(value: string): Date {
   return new Date(`${value}T12:00:00`);
@@ -27,8 +30,8 @@ export function displayDueDate(value: string | null) {
   });
 }
 
-export function isDueDateOverdue(value: string | null, status: string) {
-  if (!value || status === "done") return false;
+export function isDueDateOverdue(value: string | null, status: TodoStatus) {
+  if (!value || isTerminalTodoStatus(status)) return false;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const due = new Date(`${value}T12:00:00`);

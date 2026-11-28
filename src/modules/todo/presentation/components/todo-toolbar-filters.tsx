@@ -17,10 +17,15 @@ import {
   TODO_STATUS_FILTER_ITEMS,
 } from "../../domain/todo.constants";
 import type { TodoPriority, TodoStatus } from "../../domain/todo.types";
+import { isTodoPriority, isTodoStatus } from "../../domain/todo-enums";
 import { TODO_TOOLBAR_CONTROL_SURFACE_CLASS } from "../constants/toolbar";
 import { TodoPriorityIcon, TodoStatusIcon } from "./todo-icons";
 import { TodoSelectItemLabel } from "./todo-select-item-label";
 import { ToolbarFilterTriggerContent } from "./todo-toolbar-filter-trigger";
+import {
+  TodoPrioritySelectRow,
+  TodoStatusSelectRow,
+} from "./todo-workflow-select-rows";
 
 type TodoToolbarFiltersProps = {
   disabled: boolean;
@@ -29,14 +34,6 @@ type TodoToolbarFiltersProps = {
   onPriorityChange: (value: TodoPriority | null) => void;
   onStatusChange: (value: TodoStatus | null) => void;
 };
-
-function isTodoStatus(value: string): value is TodoStatus {
-  return value === "todo" || value === "in_progress" || value === "done";
-}
-
-function isTodoPriority(value: string): value is TodoPriority {
-  return value === "low" || value === "medium" || value === "high";
-}
 
 function statusTriggerIcon(statusFilter: TodoStatus | null) {
   if (statusFilter) {
@@ -99,7 +96,7 @@ export function TodoToolbarFilters({
         >
           <ToolbarFilterTriggerContent icon={statusTriggerIcon(statusFilter)} />
         </SelectTrigger>
-        <SelectPopup alignItemWithTrigger={false}>
+        <SelectPopup alignItemWithTrigger={false} className="min-w-[17.5rem]">
           {TODO_STATUS_FILTER_ITEMS.map((item) => (
             <SelectItem key={item.value} value={item.value}>
               {item.value === LIST_FILTER_ALL ? (
@@ -113,9 +110,9 @@ export function TodoToolbarFilters({
                   label={item.label}
                 />
               ) : (
-                <TodoSelectItemLabel
-                  icon={<TodoStatusIcon status={item.value} />}
-                  label={item.label}
+                <TodoStatusSelectRow
+                  selected={statusFilter === item.value}
+                  status={item.value}
                 />
               )}
             </SelectItem>
@@ -153,7 +150,7 @@ export function TodoToolbarFilters({
             icon={priorityTriggerIcon(priorityFilter)}
           />
         </SelectTrigger>
-        <SelectPopup alignItemWithTrigger={false}>
+        <SelectPopup alignItemWithTrigger={false} className="min-w-[17.5rem]">
           {TODO_PRIORITY_FILTER_ITEMS.map((item) => (
             <SelectItem key={item.value} value={item.value}>
               {item.value === LIST_FILTER_ALL ? (
@@ -167,9 +164,9 @@ export function TodoToolbarFilters({
                   label={item.label}
                 />
               ) : (
-                <TodoSelectItemLabel
-                  icon={<TodoPriorityIcon priority={item.value} />}
-                  label={item.label}
+                <TodoPrioritySelectRow
+                  priority={item.value}
+                  selected={priorityFilter === item.value}
                 />
               )}
             </SelectItem>

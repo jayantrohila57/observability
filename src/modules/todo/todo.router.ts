@@ -4,16 +4,23 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import { todos } from "@/db/schema";
+import { recordTodoActivity } from "@/modules/activity/application/record-todo-activity";
+import { buildTodoActivityChanges } from "@/modules/activity/domain/build-todo-activity-changes";
 import { publicProcedure } from "@/orpc/procedures";
 
 import {
   archiveTodoById,
-  permanentDeleteArchivedTodoById,
   restoreTodoById,
+  softDeleteArchivedTodoById,
 } from "./application/archive-todo";
 import { getTodoStatsSnapshot } from "./application/get-todo-stats-trends";
+import { listTodoVersions } from "./application/list-todo-versions";
 import { listTodos } from "./application/list-todos";
-import { todoListScopeSchema } from "./application/todo-list-scope";
+import { saveTodoVersion } from "./application/save-todo-version";
+import {
+  todoListScopeSchema,
+  todoNotDeletedWhere,
+} from "./application/todo-list-scope";
 import {
   createTodoSchema,
   listTodoQuerySchema,
@@ -153,6 +160,24 @@ export const todoRouter = {
       return todo;
     }),
 
+  listVersions: publicProcedure
+    .input(todoIdSchema)
+    .handler(async ({ input, context }) => {
+      const log = getLogger(context);
+      const versions = await listTodoVersions(input.id);
+
+      log?.debug(
+        {
+          event: "todo.versions_listed",
+          todoId: input.id,
+          count: versions.length,
+        },
+        "Todo versions listed",
+      );
+
+      return versions;
+    }),
+
   create: publicProcedure
     .input(createTodoSchema)
     .handler(async ({ input, context }) => {
@@ -186,6 +211,20 @@ export const todoRouter = {
         "Todo created successfully",
       );
 
+      await saveTodoVersion(todo);
+
+      await recordTodoActivity({
+        kind: "created",
+        todoId: todo.id,
+        todoTitle: todo.title,
+        todoVersion: todo.version,
+        detail: {
+          version: todo.version,
+          status: todo.status,
+          priority: todo.priority,
+        },
+      });
+
       return todo;
     }),
 
@@ -194,13 +233,71 @@ export const todoRouter = {
     .handler(async ({ input, context }) => {
       const log = getLogger(context);
 
-      const [todo] = await getDb()
+      const db = getDb();
+      const [before] = await db
+        .select({
+          title: todos.title,
+          description: todos.description,
+          status: todos.status,
+          priority: todos.priority,
+          dueDate: todos.dueDate,
+          version: todos.version,
+        })
+        .from(todos)
+        .where(
+          and(
+            eq(todos.id, input.id),
+            isNull(todos.archivedAt),
+            todoNotDeletedWhere(),
+          ),
+        )
+        .limit(1);
+
+      if (!before) {
+        throw new ORPCError("NOT_FOUND", {
+          message: "Todo not found",
+        });
+      }
+
+      const changes = buildTodoActivityChanges(before, input.data);
+      if (changes.length === 0) {
+        const [current] = await db
+          .select()
+          .from(todos)
+          .where(
+            and(
+              eq(todos.id, input.id),
+              isNull(todos.archivedAt),
+              todoNotDeletedWhere(),
+            ),
+          )
+          .limit(1);
+
+        if (!current) {
+          throw new ORPCError("NOT_FOUND", {
+            message: "Todo not found",
+          });
+        }
+
+        return current;
+      }
+
+      const nextVersion = before.version + 1;
+
+      const [todo] = await db
         .update(todos)
         .set({
           ...input.data,
+          version: nextVersion,
           updatedAt: new Date(),
         })
-        .where(and(eq(todos.id, input.id), isNull(todos.archivedAt)))
+        .where(
+          and(
+            eq(todos.id, input.id),
+            isNull(todos.archivedAt),
+            todoNotDeletedWhere(),
+          ),
+        )
         .returning();
 
       if (!todo) {
@@ -216,9 +313,24 @@ export const todoRouter = {
           changedFields: Object.keys(input.data),
           status: todo.status,
           priority: todo.priority,
+          version: todo.version,
         },
         "Todo updated successfully",
       );
+
+      await saveTodoVersion(todo);
+
+      await recordTodoActivity({
+        kind: "updated",
+        todoId: todo.id,
+        todoTitle: todo.title,
+        todoVersion: todo.version,
+        detail: {
+          changes,
+          fromVersion: before.version,
+          toVersion: todo.version,
+        },
+      });
 
       return todo;
     }),
@@ -276,20 +388,20 @@ export const todoRouter = {
     .input(todoIdSchema)
     .handler(async ({ input, context }) => {
       const log = getLogger(context);
-      const deleted = await permanentDeleteArchivedTodoById(input.id);
+      const deleted = await softDeleteArchivedTodoById(input.id);
 
       if (!deleted) {
         throw new ORPCError("BAD_REQUEST", {
-          message: "Only archived todos can be permanently deleted",
+          message: "Only archived todos can be deleted",
         });
       }
 
       log?.info(
         {
-          event: "todo.permanently_deleted",
+          event: "todo.soft_deleted",
           todoId: deleted.id,
         },
-        "Todo permanently deleted",
+        "Todo soft-deleted",
       );
 
       return {

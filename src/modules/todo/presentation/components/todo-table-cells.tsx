@@ -10,11 +10,12 @@ import {
   STATUS_LABELS,
 } from "../../domain/todo.constants";
 import type { Todo, TodoPriority, TodoStatus } from "../../domain/todo.types";
+import { isTerminalTodoStatus } from "../../domain/todo-enums";
 import { TodoPriorityIcon, TodoStatusIcon } from "./todo-icons";
 import { TodoTableTextPreview } from "./todo-table-text-preview";
 
 export function TodoTaskCell({ todo }: { todo: Todo }) {
-  const isDone = todo.status === "done";
+  const isDone = isTerminalTodoStatus(todo.status);
 
   return (
     <div className="min-w-0 space-y-0.5 py-0.5">
@@ -77,27 +78,29 @@ export function TodoDescriptionCell({
 }
 
 export function TodoStatusBadge({ status }: { status: TodoStatus }) {
+  const label = STATUS_LABELS[status] ?? status;
   return (
     <Badge
-      className="inline-flex max-w-full min-w-0 items-center gap-1.5 font-normal"
+      className="inline-flex max-w-full min-w-0 items-center gap-2 font-normal"
       size="lg"
       variant="ghost"
     >
-      <TodoStatusIcon className="shrink-0" status={status} />
-      <span className="truncate">{STATUS_LABELS[status]}</span>
+      <TodoStatusIcon status={status} />
+      <span className="truncate">{label}</span>
     </Badge>
   );
 }
 
 export function TodoPriorityBadge({ priority }: { priority: TodoPriority }) {
+  const label = PRIORITY_LABELS[priority] ?? priority;
   return (
     <Badge
-      className="inline-flex max-w-full min-w-0 items-center gap-1.5 font-normal"
+      className="inline-flex max-w-full min-w-0 items-center gap-2 font-normal"
       size="lg"
       variant="ghost"
     >
-      <TodoPriorityIcon className="shrink-0" priority={priority} />
-      <span className="truncate">{PRIORITY_LABELS[priority]}</span>
+      <TodoPriorityIcon priority={priority} />
+      <span className="truncate">{label}</span>
     </Badge>
   );
 }

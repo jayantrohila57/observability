@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sheet";
 
 import { useTodoStore } from "../state/use-todo-store";
+import { TODO_SIDE_SHEET_POPUP_CLASS } from "./constants/todo-sheet";
 import { TodoForm } from "./todo-form";
 
 export function TodoEditorSheet() {
@@ -20,7 +21,7 @@ export function TodoEditorSheet() {
 
   return (
     <Sheet open={editorOpen} onOpenChange={setEditorOpen}>
-      <SheetPopup variant="inset">
+      <SheetPopup className={TODO_SIDE_SHEET_POPUP_CLASS} variant="inset">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             {editing ? (

@@ -21,6 +21,8 @@ function pickListQueryFromStore(state: {
   statusFilter: TodoListQueryUrlState["statusFilter"];
   priorityFilter: TodoListQueryUrlState["priorityFilter"];
   dueDateRangeFilter: TodoListQueryUrlState["dueDateRangeFilter"];
+  overdueFilter: TodoListQueryUrlState["overdueFilter"];
+  priorityBandFilter: TodoListQueryUrlState["priorityBandFilter"];
   sortBy: TodoListQueryUrlState["sortBy"];
   sortOrder: TodoListQueryUrlState["sortOrder"];
 }): TodoListQueryUrlState {
@@ -31,6 +33,8 @@ function pickListQueryFromStore(state: {
     statusFilter: state.statusFilter,
     priorityFilter: state.priorityFilter,
     dueDateRangeFilter: state.dueDateRangeFilter,
+    overdueFilter: state.overdueFilter,
+    priorityBandFilter: state.priorityBandFilter,
     sortBy: state.sortBy,
     sortOrder: state.sortOrder,
   });

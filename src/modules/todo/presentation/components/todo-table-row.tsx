@@ -1,10 +1,13 @@
 "use client";
 
 import {
+  ActivityIcon,
   ArchiveIcon,
   CheckIcon,
   CircleDotIcon,
   EllipsisIcon,
+  EyeIcon,
+  HistoryIcon,
   PencilIcon,
   RotateCcwIcon,
   Trash2Icon,
@@ -22,7 +25,8 @@ import {
 import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { todoListScopeSchema } from "../../application/todo-list-scope";
-import type { Todo, TodoStatus } from "../../domain/todo.types";
+import type { Todo, TodoPriority, TodoStatus } from "../../domain/todo.types";
+import { isTerminalTodoStatus } from "../../domain/todo-enums";
 import {
   TODO_TABLE_ROW_MIN_HEIGHT_CLASS,
   TODO_TABLE_SELECT_CELL_CLASS,
@@ -34,6 +38,8 @@ import {
   TodoStatusBadge,
   TodoTaskCell,
 } from "./todo-table-cells";
+import { TodoTablePriorityPicker } from "./todo-table-priority-picker";
+import { TodoTableStatusPicker } from "./todo-table-status-picker";
 
 type TodoTableRowProps = {
   todo: Todo;
@@ -43,8 +49,12 @@ type TodoTableRowProps = {
   onToggle: (checked: boolean) => void;
   onEdit?: () => void;
   onChangeStatus?: (status: TodoStatus) => void;
+  onChangePriority?: (priority: TodoPriority) => void;
   onDelete: () => void;
   onRestore?: () => void;
+  onViewInfo?: () => void;
+  onViewAudit?: () => void;
+  onViewActivity?: () => void;
 };
 
 export function TodoTableRow({
@@ -55,8 +65,12 @@ export function TodoTableRow({
   onToggle,
   onEdit,
   onChangeStatus,
+  onChangePriority,
   onDelete,
   onRestore,
+  onViewInfo,
+  onViewAudit,
+  onViewActivity,
 }: TodoTableRowProps) {
   const isArchived = listScope === todoListScopeSchema.archived;
 
@@ -82,14 +96,30 @@ export function TodoTableRow({
       <TableCell className="hidden whitespace-normal py-3 md:table-cell">
         <TodoDescriptionCell
           description={todo.description}
-          isDone={todo.status === "done"}
+          isDone={todo.status === "done" || todo.status === "cancelled"}
         />
       </TableCell>
-      <TableCell className="hidden align-middle sm:table-cell">
-        <TodoStatusBadge status={todo.status} />
+      <TableCell className="hidden max-w-[11rem] align-middle sm:table-cell">
+        {onChangeStatus ? (
+          <TodoTableStatusPicker
+            disabled={actionsDisabled}
+            onChange={onChangeStatus}
+            status={todo.status}
+          />
+        ) : (
+          <TodoStatusBadge status={todo.status} />
+        )}
       </TableCell>
-      <TableCell className="hidden align-middle md:table-cell">
-        <TodoPriorityBadge priority={todo.priority} />
+      <TableCell className="hidden max-w-[11rem] align-middle md:table-cell">
+        {onChangePriority ? (
+          <TodoTablePriorityPicker
+            disabled={actionsDisabled}
+            onChange={onChangePriority}
+            priority={todo.priority}
+          />
+        ) : (
+          <TodoPriorityBadge priority={todo.priority} />
+        )}
       </TableCell>
       <TableCell className="hidden align-middle lg:table-cell">
         <TodoDueDateCell dueDate={todo.dueDate} status={todo.status} />
@@ -110,6 +140,24 @@ export function TodoTableRow({
             <EllipsisIcon className="size-4 shrink-0" />
           </MenuTrigger>
           <MenuPopup align="end">
+            {onViewInfo ? (
+              <MenuItem onClick={onViewInfo}>
+                <EyeIcon className="size-4" /> View todo
+              </MenuItem>
+            ) : null}
+            {onViewAudit ? (
+              <MenuItem onClick={onViewAudit}>
+                <HistoryIcon className="size-4" /> View audit
+              </MenuItem>
+            ) : null}
+            {onViewActivity ? (
+              <MenuItem onClick={onViewActivity}>
+                <ActivityIcon className="size-4" /> Activity
+              </MenuItem>
+            ) : null}
+            {onViewInfo || onViewAudit || onViewActivity ? (
+              <MenuSeparator />
+            ) : null}
             {isArchived ? (
               <>
                 <MenuItem onClick={onRestore}>
@@ -127,15 +175,19 @@ export function TodoTableRow({
                 </MenuItem>
                 <MenuItem
                   onClick={() =>
-                    onChangeStatus?.(todo.status === "done" ? "todo" : "done")
+                    onChangeStatus?.(
+                      isTerminalTodoStatus(todo.status) ? "todo" : "done",
+                    )
                   }
                 >
-                  {todo.status === "done" ? (
+                  {isTerminalTodoStatus(todo.status) ? (
                     <RotateCcwIcon className="size-4" />
                   ) : (
                     <CheckIcon className="size-4" />
                   )}
-                  {todo.status === "done" ? "Reopen" : "Mark complete"}
+                  {isTerminalTodoStatus(todo.status)
+                    ? "Reopen"
+                    : "Mark complete"}
                 </MenuItem>
                 {todo.status !== "in_progress" ? (
                   <MenuItem onClick={() => onChangeStatus?.("in_progress")}>

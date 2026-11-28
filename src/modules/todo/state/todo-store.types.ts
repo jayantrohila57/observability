@@ -16,6 +16,8 @@ import type {
 } from "../domain/todo.types";
 import type { TodoDueDateRange } from "../domain/todo-due-date-range";
 import type { TodoFormFieldErrors } from "../domain/todo-form.validation";
+import type { TodoInsightTab } from "../domain/todo-insight";
+import type { TodoListPriorityBand } from "../domain/todo-list-priority-band";
 import type { ListTodoQuery } from "../todo.schema";
 
 export type TodoStoreDeps = {
@@ -42,7 +44,9 @@ export type ListSlice = {
   debouncedSearch: string;
   statusFilter: TodoStatus | null;
   priorityFilter: TodoPriority | null;
+  priorityBandFilter: TodoListPriorityBand | null;
   dueDateRangeFilter: TodoDueDateRange | null;
+  overdueFilter: boolean;
   sortBy: TodoListSortBy;
   sortOrder: TodoListSortOrder;
   pageSize: TodoPageSize;
@@ -56,7 +60,10 @@ export type ListSlice = {
   setSearch: (value: string) => void;
   setStatusFilter: (value: TodoStatus | null) => void;
   setPriorityFilter: (value: TodoPriority | null) => void;
+  setPriorityBandFilter: (value: TodoListPriorityBand | null) => void;
   setDueDateRangeFilter: (value: TodoDueDateRange | null) => void;
+  setOverdueFilter: (value: boolean) => void;
+  toggleOverdueFilter: () => void;
   setListSort: (sortBy: TodoListSortBy, sortOrder: TodoListSortOrder) => void;
   toggleListSort: (sortBy: TodoListSortBy) => void;
   setPageSize: (pageSize: TodoPageSize) => void;
@@ -90,6 +97,16 @@ export type SelectionSlice = {
   confirmBulkAction: () => Promise<void>;
 };
 
+export type InsightSlice = {
+  insightOpen: boolean;
+  insightTodoId: string | null;
+  insightTab: TodoInsightTab;
+  openInsight: (todoId: string, tab?: TodoInsightTab) => void;
+  closeInsight: () => void;
+  setInsightOpen: (open: boolean) => void;
+  setInsightTab: (tab: TodoInsightTab) => void;
+};
+
 export type EditorSlice = {
   editorOpen: boolean;
   editing: Todo | null;
@@ -114,6 +131,7 @@ export type MutationsSlice = {
   bulkLoading: boolean;
   rowActionLoading: boolean;
   changeStatus: (id: string, status: TodoStatus) => Promise<void>;
+  patchTodo: (id: string, data: UpdateTodoPayload) => Promise<void>;
   bulkUpdateSelected: (data: UpdateTodoPayload) => Promise<void>;
   confirmDelete: () => Promise<void>;
   confirmRestore: () => Promise<void>;
@@ -122,5 +140,6 @@ export type MutationsSlice = {
 export type TodoStore = StatsSlice &
   ListSlice &
   SelectionSlice &
+  InsightSlice &
   EditorSlice &
   MutationsSlice;

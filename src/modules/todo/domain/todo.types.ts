@@ -31,10 +31,19 @@ export type TodoListSortOrder = "asc" | "desc";
 
 export type TodoStats = {
   total: number;
+  backlog: number;
   todo: number;
   inProgress: number;
+  onHold: number;
+  blocked: number;
   done: number;
+  cancelled: number;
   overdue: number;
+  priorityNone: number;
+  priorityLow: number;
+  priorityMedium: number;
+  priorityHigh: number;
+  priorityUrgent: number;
 };
 
 export type TodoStatsTrends = Record<keyof TodoStats, number[]>;

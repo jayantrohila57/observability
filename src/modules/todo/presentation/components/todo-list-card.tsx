@@ -9,6 +9,7 @@ import { useTodoListCardState } from "../hooks/use-todo-list-card-state";
 import { TodoEmptyState } from "../states/todo-empty-state";
 import { TodoErrorState } from "../states/todo-error-state";
 import { TodoTableLoadingRows } from "../states/todo-table-loading-rows";
+import { TodoInsightSheet } from "../todo-insight-sheet";
 import { TodoToolbar } from "../todo-toolbar";
 import { TodoFloatingPanelShell } from "./todo-floating-panel-shell";
 import {
@@ -24,6 +25,7 @@ export function TodoListCard() {
   const {
     actionsDisabled,
     changeStatus,
+    patchTodo,
     clearListFilters,
     footer,
     hasActiveFilters,
@@ -33,6 +35,7 @@ export function TodoListCard() {
     listError,
     openCreate,
     openEdit,
+    openInsight,
     requestDelete,
     requestRestore,
     listScope,
@@ -105,6 +108,11 @@ export function TodoListCard() {
                 actionsDisabled={actionsDisabled}
                 key={todo.id}
                 listScope={listScope}
+                onChangePriority={
+                  listScope === todoListScopeSchema.active
+                    ? (priority) => void patchTodo(todo.id, { priority })
+                    : undefined
+                }
                 onChangeStatus={
                   listScope === todoListScopeSchema.active
                     ? (status) => void changeStatus(todo.id, status)
@@ -118,6 +126,9 @@ export function TodoListCard() {
                 }
                 onRestore={() => requestRestore([todo.id])}
                 onToggle={(checked) => toggleSelection(todo.id, checked)}
+                onViewActivity={() => openInsight(todo.id, "activity")}
+                onViewAudit={() => openInsight(todo.id, "audit")}
+                onViewInfo={() => openInsight(todo.id, "info")}
                 selected={selectedIds.includes(todo.id)}
                 todo={todo}
               />
@@ -129,6 +140,8 @@ export function TodoListCard() {
       <footer className="shrink-0 border-t border-border/70 bg-muted/15 px-4 py-3">
         <TodoListTableFooter footer={footer} />
       </footer>
+
+      <TodoInsightSheet />
     </TodoFloatingPanelShell>
   );
 }

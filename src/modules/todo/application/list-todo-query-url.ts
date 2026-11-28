@@ -10,6 +10,7 @@ import type {
   TodoStatus,
 } from "../domain/todo.types";
 import type { TodoDueDateRange } from "../domain/todo-due-date-range";
+import type { TodoListPriorityBand } from "../domain/todo-list-priority-band";
 import type { ListTodoQuery } from "../todo.schema";
 
 export type TodoListQueryUrlState = {
@@ -19,6 +20,8 @@ export type TodoListQueryUrlState = {
   statusFilter: TodoStatus | null;
   priorityFilter: TodoPriority | null;
   dueDateRangeFilter: TodoDueDateRange | null;
+  overdueFilter: boolean;
+  priorityBandFilter: TodoListPriorityBand | null;
   sortBy: TodoListSortBy;
   sortOrder: TodoListSortOrder;
 };
@@ -57,6 +60,8 @@ export function listTodoInputToUrlState(
     statusFilter: input.status ?? null,
     priorityFilter: input.priority ?? null,
     dueDateRangeFilter: dueRangeFromInput(input),
+    overdueFilter: input.overdue ?? false,
+    priorityBandFilter: input.priorityBand ?? null,
     sortBy: input.sortBy,
     sortOrder: input.sortOrder,
   };
@@ -73,6 +78,8 @@ export function listUrlStateMatchesInput(
     state.statusFilter === (input.status ?? null) &&
     state.priorityFilter === (input.priority ?? null) &&
     dueRangesEqual(state.dueDateRangeFilter, dueRangeFromInput(input)) &&
+    state.overdueFilter === (input.overdue ?? false) &&
+    state.priorityBandFilter === (input.priorityBand ?? null) &&
     state.sortBy === input.sortBy &&
     state.sortOrder === input.sortOrder
   );
@@ -104,6 +111,12 @@ export function serializeListTodoQuery(state: TodoListQueryUrlState): string {
     if (from === to) {
       params.set("dueDate", from);
     }
+  }
+  if (state.overdueFilter) {
+    params.set("overdue", "1");
+  }
+  if (state.priorityBandFilter) {
+    params.set("priorityBand", state.priorityBandFilter);
   }
   if (state.sortBy !== DEFAULT_LIST_SORT.sortBy) {
     params.set("sortBy", state.sortBy);

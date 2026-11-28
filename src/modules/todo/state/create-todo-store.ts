@@ -91,7 +91,9 @@ export function createTodoStore(deps: TodoStoreDeps) {
         debouncedSearch,
         statusFilter,
         priorityFilter,
+        priorityBandFilter,
         dueDateRangeFilter,
+        overdueFilter,
         sortBy,
         sortOrder,
         pageSize,
@@ -111,8 +113,10 @@ export function createTodoStore(deps: TodoStoreDeps) {
           search: debouncedSearch || undefined,
           status: statusFilter ?? undefined,
           priority: priorityFilter ?? undefined,
+          priorityBand: priorityBandFilter ?? undefined,
           dueFrom: dueDateRangeFilter?.from,
           dueTo: dueDateRangeFilter?.to,
+          overdue: overdueFilter ? true : undefined,
           sortBy,
           sortOrder,
         };
@@ -162,7 +166,9 @@ export function createTodoStore(deps: TodoStoreDeps) {
       debouncedSearch: "",
       statusFilter: null,
       priorityFilter: null,
+      priorityBandFilter: null,
       dueDateRangeFilter: null,
+      overdueFilter: false,
       sortBy: defaultListSort.sortBy,
       sortOrder: defaultListSort.sortOrder,
       pageSize: DEFAULT_PAGE_SIZE,
@@ -187,13 +193,32 @@ export function createTodoStore(deps: TodoStoreDeps) {
       },
 
       setPriorityFilter: (value) => {
-        set({ priorityFilter: value, page: 1 });
+        set({ priorityFilter: value, priorityBandFilter: null, page: 1 });
+        get().clearSelection();
+        void fetchList();
+      },
+
+      setPriorityBandFilter: (value) => {
+        set({ priorityBandFilter: value, priorityFilter: null, page: 1 });
         get().clearSelection();
         void fetchList();
       },
 
       setDueDateRangeFilter: (value) => {
         set({ dueDateRangeFilter: value, page: 1 });
+        get().clearSelection();
+        void fetchList();
+      },
+
+      setOverdueFilter: (value) => {
+        set({ overdueFilter: value, page: 1 });
+        get().clearSelection();
+        void fetchList();
+      },
+
+      toggleOverdueFilter: () => {
+        const next = !get().overdueFilter;
+        set({ overdueFilter: next, page: 1 });
         get().clearSelection();
         void fetchList();
       },
@@ -242,7 +267,9 @@ export function createTodoStore(deps: TodoStoreDeps) {
           debouncedSearch: "",
           statusFilter: null,
           priorityFilter: null,
+          priorityBandFilter: null,
           dueDateRangeFilter: null,
+          overdueFilter: false,
           page: 1,
         });
         get().clearSelection();
@@ -268,10 +295,12 @@ export function createTodoStore(deps: TodoStoreDeps) {
           debouncedSearch: search.trim(),
           statusFilter: input.status ?? null,
           priorityFilter: input.priority ?? null,
+          priorityBandFilter: input.priorityBand ?? null,
           dueDateRangeFilter:
             input.dueFrom && input.dueTo
               ? { from: input.dueFrom, to: input.dueTo }
               : null,
+          overdueFilter: input.overdue ?? false,
           sortBy: input.sortBy,
           sortOrder: input.sortOrder,
         });
@@ -342,6 +371,37 @@ export function createTodoStore(deps: TodoStoreDeps) {
 
         set({ pendingBulkAction: null });
         await get().bulkUpdateSelected(patch);
+      },
+
+      insightOpen: false,
+      insightTodoId: null,
+      insightTab: "info",
+
+      openInsight: (todoId, tab = "info") => {
+        set({
+          insightOpen: true,
+          insightTodoId: todoId,
+          insightTab: tab,
+        });
+      },
+
+      closeInsight: () => {
+        set({
+          insightOpen: false,
+          insightTodoId: null,
+        });
+      },
+
+      setInsightOpen: (open) => {
+        if (open) {
+          set({ insightOpen: true });
+          return;
+        }
+        get().closeInsight();
+      },
+
+      setInsightTab: (tab) => {
+        set({ insightTab: tab });
       },
 
       editorOpen: false,
@@ -452,8 +512,31 @@ export function createTodoStore(deps: TodoStoreDeps) {
       rowActionLoading: false,
 
       changeStatus: async (id, status) => {
+        await get().patchTodo(id, { status });
+      },
+
+      patchTodo: async (id, data) => {
         if (get().rowActionLoading || get().bulkLoading) {
           return;
+        }
+
+        const patch = pickDefinedUpdatePayload(data);
+        if (Object.keys(patch).length === 0) {
+          return;
+        }
+
+        let loadingLabel = "Updating task…";
+        let successLabel = "Task updated";
+
+        if (patch.status !== undefined) {
+          loadingLabel = "Updating status…";
+          successLabel = `Marked as ${STATUS_LABELS[patch.status]}`;
+        } else if (patch.priority !== undefined) {
+          loadingLabel = "Updating priority…";
+          successLabel = `Priority → ${PRIORITY_LABELS[patch.priority]}`;
+        } else if (patch.dueDate !== undefined) {
+          loadingLabel = "Updating due date…";
+          successLabel = patch.dueDate ? "Due date set" : "Due date cleared";
         }
 
         set({ rowActionLoading: true, actionError: null });
@@ -461,12 +544,12 @@ export function createTodoStore(deps: TodoStoreDeps) {
         try {
           await todoActionToast(
             (async () => {
-              await deps.repository.update(id, { status });
+              await deps.repository.update(id, patch);
               await fetchList({ refreshStats: true });
             })(),
             {
-              loading: "Updating status…",
-              success: `Marked as ${STATUS_LABELS[status]}`,
+              loading: loadingLabel,
+              success: successLabel,
             },
           );
         } catch {

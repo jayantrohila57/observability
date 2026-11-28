@@ -16,8 +16,8 @@ import * as schema from "../src/db/schema";
 
 config({ path: ".env.local" });
 
-const STATUSES = ["todo", "in_progress", "done"] as const;
-const PRIORITIES = ["low", "medium", "high"] as const;
+const STATUSES = schema.todoStatus.enumValues;
+const PRIORITIES = schema.todoPriority.enumValues;
 
 const DEFAULT_COUNT = 600;
 const BATCH_SIZE = 150;
@@ -56,9 +56,13 @@ function isoDate(d: Date): string {
 
 function weightedStatus(): (typeof STATUSES)[number] {
   const roll = faker.number.float({ min: 0, max: 1 });
+  if (roll < 0.12) return "backlog";
   if (roll < 0.38) return "todo";
-  if (roll < 0.62) return "in_progress";
-  return "done";
+  if (roll < 0.52) return "in_progress";
+  if (roll < 0.62) return "on_hold";
+  if (roll < 0.68) return "blocked";
+  if (roll < 0.9) return "done";
+  return "cancelled";
 }
 
 function buildTodoRow(
@@ -78,7 +82,10 @@ function buildTodoRow(
 
   let dueDate: string | null = null;
   if (faker.datatype.boolean(0.72)) {
-    if (status === "done" && faker.datatype.boolean(0.7)) {
+    if (
+      (status === "done" || status === "cancelled") &&
+      faker.datatype.boolean(0.7)
+    ) {
       dueDate = isoDate(faker.date.between({ from: createdAt, to: updatedAt }));
     } else if (faker.datatype.boolean(0.22)) {
       dueDate = isoDate(
@@ -151,7 +158,9 @@ async function main() {
   const db = drizzle({ client: pool, schema });
 
   try {
-    console.log(`Deleting all todos…`);
+    console.log(`Deleting activity, versions, and todos…`);
+    await db.delete(schema.todoActivityEvents);
+    await db.delete(schema.todoVersions);
     await db.delete(schema.todos);
 
     console.log(`Inserting ${count} todos (faker)…`);

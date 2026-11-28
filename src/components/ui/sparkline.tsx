@@ -2,6 +2,7 @@
 
 import type { LucideIcon } from "lucide-react";
 import * as React from "react";
+import { createPortal } from "react-dom";
 import {
   Area,
   AreaChart,
@@ -13,7 +14,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-import { formatIntegerCount } from "@/lib/format-count";
+import { ChartTooltipCard } from "@/components/ui/chart-tooltip-card";
 import { cn } from "@/lib/utils";
 
 export interface SparklineProps extends React.ComponentProps<"div"> {
@@ -75,57 +76,69 @@ function DotGridAreaShape({
   );
 }
 
-function SparklineTooltipBody({
-  active,
-  payload,
-  valueLabel,
-  title,
-  icon: TooltipIcon,
-  iconClassName,
-}: {
+type SparklineTooltipBodyProps = {
   active?: boolean;
   payload?: ReadonlyArray<{ payload?: SparklinePoint }>;
+  coordinate?: { x: number; y: number };
   valueLabel?: string;
   title?: string;
   icon?: LucideIcon;
   iconClassName?: string;
-}) {
-  if (!active || !payload?.[0]?.payload) {
+  anchorRef: React.RefObject<HTMLDivElement | null>;
+};
+
+function SparklineTooltipBody({
+  active,
+  payload,
+  coordinate,
+  valueLabel,
+  title,
+  icon: TooltipIcon,
+  iconClassName,
+  anchorRef,
+}: SparklineTooltipBodyProps) {
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (
+    !mounted ||
+    !active ||
+    !payload?.[0]?.payload ||
+    !coordinate ||
+    !anchorRef.current
+  ) {
     return null;
   }
 
   const point = payload[0].payload;
+  const rect = anchorRef.current.getBoundingClientRect();
+  const x = rect.left + coordinate.x;
+  const y = rect.top + coordinate.y;
 
-  return (
-    <div className="flex min-h-[4.5rem] min-w-[10.5rem] flex-col gap-2 rounded-lg border border-border bg-popover px-3 py-2.5 text-xs shadow-lg">
-      {title || point.label ? (
-        <div className="flex items-center gap-1.5">
-          {TooltipIcon ? (
-            <TooltipIcon
-              aria-hidden
-              className={cn("size-3.5 shrink-0", iconClassName)}
-            />
-          ) : null}
-          <div className="min-w-0">
-            {title ? (
-              <p className="font-medium text-foreground text-xs">{title}</p>
-            ) : null}
-            {point.label ? (
-              <p className="text-muted-foreground">{point.label}</p>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-      <p className="font-semibold text-foreground text-sm tabular-nums leading-none">
-        {formatIntegerCount(point.y)}
-        {valueLabel ? (
-          <span className="font-normal text-muted-foreground text-xs">
-            {" "}
-            {valueLabel}
-          </span>
-        ) : null}
-      </p>
-    </div>
+  return createPortal(
+    <div
+      className="pointer-events-none"
+      style={{
+        position: "fixed",
+        left: x,
+        top: y,
+        transform: "translate(-50%, calc(-100% - 10px))",
+        zIndex: 9999,
+      }}
+    >
+      <ChartTooltipCard
+        icon={TooltipIcon}
+        iconClassName={iconClassName}
+        subtitle={point.label}
+        title={title}
+        value={point.y}
+        valueLabel={valueLabel}
+      />
+    </div>,
+    document.body,
   );
 }
 
@@ -148,6 +161,7 @@ function Sparkline({
   ...props
 }: SparklineProps) {
   const id = React.useId();
+  const anchorRef = React.useRef<HTMLDivElement>(null);
   const reducedMotion = React.useSyncExternalStore(
     subscribeToReducedMotion,
     getReducedMotionSnapshot,
@@ -174,6 +188,7 @@ function Sparkline({
       content={(tooltipProps) => (
         <SparklineTooltipBody
           {...tooltipProps}
+          anchorRef={anchorRef}
           icon={tooltipIcon}
           iconClassName={tooltipIconClassName}
           title={tooltipTitle}
@@ -185,7 +200,10 @@ function Sparkline({
         strokeWidth: 1,
       }}
       isAnimationActive={false}
-      wrapperStyle={{ zIndex: 50, outline: "none", pointerEvents: "none" }}
+      wrapperStyle={{
+        visibility: "hidden",
+        pointerEvents: "none",
+      }}
     />
   ) : null;
 
@@ -195,8 +213,9 @@ function Sparkline({
 
   return (
     <div
+      ref={anchorRef}
       data-slot="sparkline"
-      className={cn("h-10 w-full", className)}
+      className={cn("h-10 w-full overflow-visible", className)}
       {...props}
     >
       <ResponsiveContainer width="100%" height="100%">
