@@ -1,5 +1,9 @@
-import { ListTodoIcon } from "lucide-react";
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type * as React from "react";
+
 import {
   Sidebar,
   SidebarContent,
@@ -8,13 +12,18 @@ import {
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
+  SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import { appNavItems, isNavItemActive } from "@/lib/app-routes";
+
 import { AppSidebarLogo } from "./app-sidebar-logo";
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const pathname = usePathname();
+
   return (
-    <Sidebar collapsible="icon" {...props}>
+    <Sidebar collapsible="icon" variant="inset" {...props}>
       <SidebarHeader>
         <AppSidebarLogo />
       </SidebarHeader>
@@ -22,10 +31,21 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarGroup>
           <SidebarGroupLabel>Platform</SidebarGroupLabel>
           <SidebarMenu>
-            <SidebarMenuButton tooltip="Todos">
-              <ListTodoIcon />
-              <span>Todos</span>
-            </SidebarMenuButton>
+            {appNavItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton
+                    isActive={isNavItemActive(pathname, item.href)}
+                    render={<Link href={item.href} />}
+                    tooltip={item.tooltip}
+                  >
+                    <Icon />
+                    <span>{item.label}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              );
+            })}
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>

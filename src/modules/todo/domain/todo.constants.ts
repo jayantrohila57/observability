@@ -25,6 +25,14 @@ export const DEFAULT_LIST_SORT = {
   sortOrder: TodoListSortOrder;
 };
 
+export const DEFAULT_ARCHIVE_LIST_SORT = {
+  sortBy: "archivedAt",
+  sortOrder: "desc",
+} as const satisfies {
+  sortBy: TodoListSortBy;
+  sortOrder: TodoListSortOrder;
+};
+
 export const TODO_LIST_SORT_ITEMS = [
   {
     label: "Newest first",
@@ -95,6 +103,7 @@ export const TODO_COLUMN_DEFAULT_SORT_ORDER = {
   priority: "desc",
   dueDate: "asc",
   createdAt: "desc",
+  archivedAt: "desc",
 } as const satisfies Record<TodoListSortBy, TodoListSortOrder>;
 
 /** Select value meaning “no filter” for list toolbar filters. */

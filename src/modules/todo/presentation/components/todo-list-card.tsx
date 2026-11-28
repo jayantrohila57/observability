@@ -3,6 +3,7 @@
 import { RotateCcwIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { todoListScopeSchema } from "../../application/todo-list-scope";
 import { DEFAULT_PAGE_SIZE } from "../../domain/todo.constants";
 import { useTodoListCardState } from "../hooks/use-todo-list-card-state";
 import { TodoEmptyState } from "../states/todo-empty-state";
@@ -33,6 +34,8 @@ export function TodoListCard() {
     openCreate,
     openEdit,
     requestDelete,
+    requestRestore,
+    listScope,
     retryList,
     showEmpty,
     selectedIds,
@@ -61,7 +64,11 @@ export function TodoListCard() {
               <TodoErrorState
                 className="w-full max-w-md border-0 py-0"
                 description={listError}
-                title="Could not load todos"
+                title={
+                  listScope === todoListScopeSchema.archived
+                    ? "Could not load archive"
+                    : "Could not load todos"
+                }
                 variant="panel"
                 actions={
                   <Button
@@ -84,7 +91,12 @@ export function TodoListCard() {
                 className="w-full max-w-md border-0 py-0"
                 hasActiveFilters={hasActiveFilters}
                 onClearFilters={clearListFilters}
-                onCreate={openCreate}
+                archiveView={listScope === todoListScopeSchema.archived}
+                onCreate={
+                  listScope === todoListScopeSchema.active
+                    ? openCreate
+                    : undefined
+                }
               />
             </TodoTablePlaceholder>
           ) : (
@@ -92,9 +104,19 @@ export function TodoListCard() {
               <TodoTableRow
                 actionsDisabled={actionsDisabled}
                 key={todo.id}
-                onChangeStatus={(status) => void changeStatus(todo.id, status)}
+                listScope={listScope}
+                onChangeStatus={
+                  listScope === todoListScopeSchema.active
+                    ? (status) => void changeStatus(todo.id, status)
+                    : undefined
+                }
                 onDelete={() => requestDelete([todo.id])}
-                onEdit={() => openEdit(todo)}
+                onEdit={
+                  listScope === todoListScopeSchema.active
+                    ? () => openEdit(todo)
+                    : undefined
+                }
+                onRestore={() => requestRestore([todo.id])}
                 onToggle={(checked) => toggleSelection(todo.id, checked)}
                 selected={selectedIds.includes(todo.id)}
                 todo={todo}

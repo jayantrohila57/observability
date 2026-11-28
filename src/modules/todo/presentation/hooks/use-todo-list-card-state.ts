@@ -7,14 +7,14 @@ import {
   selectListIsFetching,
   selectListIsPending,
 } from "../../state/todo.selectors";
-import { useTodoStore } from "../../state/use-todo-store";
 import type {
   TodoListTableFooterState,
   TodoListTableHeaderState,
 } from "../components/todo-list-table-layout";
+import { useTodoListStore } from "./use-todo-list-store";
 
 export function useTodoListCardState() {
-  const list = useTodoStore(
+  const list = useTodoListStore(
     useShallow((state) => ({
       items: state.items,
       page: state.page,
@@ -35,14 +35,16 @@ export function useTodoListCardState() {
       openCreate: state.openCreate,
       changeStatus: state.changeStatus,
       requestDelete: state.requestDelete,
+      requestRestore: state.requestRestore,
+      listScope: state.listScope,
       retryList: state.retryList,
     })),
   );
 
-  const isPending = useTodoStore(selectListIsPending);
-  const isFetching = useTodoStore(selectListIsFetching);
-  const hasActiveFilters = useTodoStore(selectHasListFiltersActive);
-  const actionsDisabled = useTodoStore(selectActionsDisabled);
+  const isPending = useTodoListStore(selectListIsPending);
+  const isFetching = useTodoListStore(selectListIsFetching);
+  const hasActiveFilters = useTodoListStore(selectHasListFiltersActive);
+  const actionsDisabled = useTodoListStore(selectActionsDisabled);
 
   const { allSelected, someSelected } = useMemo(() => {
     const visibleIds = list.items.map((todo) => todo.id);

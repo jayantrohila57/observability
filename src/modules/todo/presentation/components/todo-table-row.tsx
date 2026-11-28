@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArchiveIcon,
   CheckIcon,
   CircleDotIcon,
   EllipsisIcon,
@@ -20,6 +21,7 @@ import {
 } from "@/components/ui/menu";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { todoListScopeSchema } from "../../application/todo-list-scope";
 import type { Todo, TodoStatus } from "../../domain/todo.types";
 import {
   TODO_TABLE_ROW_MIN_HEIGHT_CLASS,
@@ -37,21 +39,27 @@ type TodoTableRowProps = {
   todo: Todo;
   selected: boolean;
   actionsDisabled: boolean;
+  listScope?: "active" | "archived";
   onToggle: (checked: boolean) => void;
-  onEdit: () => void;
-  onChangeStatus: (status: TodoStatus) => void;
+  onEdit?: () => void;
+  onChangeStatus?: (status: TodoStatus) => void;
   onDelete: () => void;
+  onRestore?: () => void;
 };
 
 export function TodoTableRow({
   todo,
   selected,
   actionsDisabled,
+  listScope = todoListScopeSchema.active,
   onToggle,
   onEdit,
   onChangeStatus,
   onDelete,
+  onRestore,
 }: TodoTableRowProps) {
+  const isArchived = listScope === todoListScopeSchema.archived;
+
   return (
     <TableRow
       className={cn(
@@ -102,30 +110,44 @@ export function TodoTableRow({
             <EllipsisIcon className="size-4 shrink-0" />
           </MenuTrigger>
           <MenuPopup align="end">
-            <MenuItem onClick={onEdit}>
-              <PencilIcon className="size-4" /> Edit
-            </MenuItem>
-            <MenuItem
-              onClick={() =>
-                onChangeStatus(todo.status === "done" ? "todo" : "done")
-              }
-            >
-              {todo.status === "done" ? (
-                <RotateCcwIcon className="size-4" />
-              ) : (
-                <CheckIcon className="size-4" />
-              )}
-              {todo.status === "done" ? "Reopen" : "Mark complete"}
-            </MenuItem>
-            {todo.status !== "in_progress" && (
-              <MenuItem onClick={() => onChangeStatus("in_progress")}>
-                <CircleDotIcon className="size-4" /> Move to in progress
-              </MenuItem>
+            {isArchived ? (
+              <>
+                <MenuItem onClick={onRestore}>
+                  <RotateCcwIcon className="size-4" /> Restore
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem onClick={onDelete} variant="destructive">
+                  <Trash2Icon className="size-4" /> Delete permanently
+                </MenuItem>
+              </>
+            ) : (
+              <>
+                <MenuItem onClick={onEdit}>
+                  <PencilIcon className="size-4" /> Edit
+                </MenuItem>
+                <MenuItem
+                  onClick={() =>
+                    onChangeStatus?.(todo.status === "done" ? "todo" : "done")
+                  }
+                >
+                  {todo.status === "done" ? (
+                    <RotateCcwIcon className="size-4" />
+                  ) : (
+                    <CheckIcon className="size-4" />
+                  )}
+                  {todo.status === "done" ? "Reopen" : "Mark complete"}
+                </MenuItem>
+                {todo.status !== "in_progress" ? (
+                  <MenuItem onClick={() => onChangeStatus?.("in_progress")}>
+                    <CircleDotIcon className="size-4" /> Move to in progress
+                  </MenuItem>
+                ) : null}
+                <MenuSeparator />
+                <MenuItem onClick={onDelete}>
+                  <ArchiveIcon className="size-4" /> Archive
+                </MenuItem>
+              </>
             )}
-            <MenuSeparator />
-            <MenuItem onClick={onDelete} variant="destructive">
-              <Trash2Icon className="size-4" /> Delete
-            </MenuItem>
           </MenuPopup>
         </Menu>
       </TableCell>

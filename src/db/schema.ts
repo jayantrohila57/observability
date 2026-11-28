@@ -37,6 +37,10 @@ export const todos = pgTable("todos", {
     .defaultNow()
     .$onUpdate(() => new Date())
     .notNull(),
+
+  archivedAt: timestamp("archived_at", {
+    withTimezone: true,
+  }),
 });
 
 export type Todo = typeof todos.$inferSelect;

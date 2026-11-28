@@ -5,6 +5,7 @@ import { TODO_STATS_TREND_DAYS } from "../domain/todo.constants.stats";
 import type { TodoStats, TodoStatsTrends } from "../domain/todo.types";
 import { formatIsoDueDate } from "../domain/todo-dates";
 import { getTodoStats } from "./get-todo-stats";
+import { type TodoListScope, todoListScopeSchema } from "./todo-list-scope";
 
 function buildTrendStartDate(): string {
   const start = new Date();
@@ -29,11 +30,8 @@ type TrendRow = {
   overdue: number;
 };
 
-export async function getTodoStatsTrends(): Promise<TodoStatsTrends> {
-  const db = getDb();
-  const start = buildTrendStartDate();
-
-  const result = await db.execute(sql`
+function activeTrendsQuery(start: string) {
+  return sql`
     WITH days AS (
       SELECT generate_series(
         ${start}::date,
@@ -45,32 +43,97 @@ export async function getTodoStatsTrends(): Promise<TodoStatsTrends> {
       to_char(days.day, 'YYYY-MM-DD') AS day,
       (
         SELECT count(*)::int FROM todos t
-        WHERE (t.created_at AT TIME ZONE 'UTC')::date = days.day
+        WHERE t.archived_at IS NULL
+          AND (t.created_at AT TIME ZONE 'UTC')::date = days.day
       ) AS total,
       (
         SELECT count(*)::int FROM todos t
-        WHERE (t.created_at AT TIME ZONE 'UTC')::date = days.day
+        WHERE t.archived_at IS NULL
+          AND (t.created_at AT TIME ZONE 'UTC')::date = days.day
           AND t.status = 'todo'
       ) AS todo,
       (
         SELECT count(*)::int FROM todos t
-        WHERE t.status = 'in_progress'
+        WHERE t.archived_at IS NULL
+          AND t.status = 'in_progress'
           AND (t.updated_at AT TIME ZONE 'UTC')::date = days.day
       ) AS in_progress,
       (
         SELECT count(*)::int FROM todos t
-        WHERE t.status = 'done'
+        WHERE t.archived_at IS NULL
+          AND t.status = 'done'
           AND (t.updated_at AT TIME ZONE 'UTC')::date = days.day
       ) AS done,
       (
         SELECT count(*)::int FROM todos t
-        WHERE t.status <> 'done'
+        WHERE t.archived_at IS NULL
+          AND t.status <> 'done'
           AND t.due_date IS NOT NULL
           AND t.due_date < days.day
       ) AS overdue
     FROM days
     ORDER BY days.day ASC
-  `);
+  `;
+}
+
+function archivedTrendsQuery(start: string) {
+  return sql`
+    WITH days AS (
+      SELECT generate_series(
+        ${start}::date,
+        CURRENT_DATE::date,
+        INTERVAL '1 day'
+      )::date AS day
+    )
+    SELECT
+      to_char(days.day, 'YYYY-MM-DD') AS day,
+      (
+        SELECT count(*)::int FROM todos t
+        WHERE t.archived_at IS NOT NULL
+          AND (t.archived_at AT TIME ZONE 'UTC')::date = days.day
+      ) AS total,
+      (
+        SELECT count(*)::int FROM todos t
+        WHERE t.archived_at IS NOT NULL
+          AND (t.archived_at AT TIME ZONE 'UTC')::date = days.day
+          AND t.status = 'todo'
+      ) AS todo,
+      (
+        SELECT count(*)::int FROM todos t
+        WHERE t.archived_at IS NOT NULL
+          AND (t.archived_at AT TIME ZONE 'UTC')::date = days.day
+          AND t.status = 'in_progress'
+      ) AS in_progress,
+      (
+        SELECT count(*)::int FROM todos t
+        WHERE t.archived_at IS NOT NULL
+          AND (t.archived_at AT TIME ZONE 'UTC')::date = days.day
+          AND t.status = 'done'
+      ) AS done,
+      (
+        SELECT count(*)::int FROM todos t
+        WHERE t.archived_at IS NOT NULL
+          AND t.status <> 'done'
+          AND t.due_date IS NOT NULL
+          AND t.due_date < days.day
+      ) AS overdue
+    FROM days
+    ORDER BY days.day ASC
+  `;
+}
+
+export async function getTodoStatsTrends(
+  scope: TodoListScope = todoListScopeSchema.active,
+): Promise<TodoStatsTrends> {
+  const db = getDb();
+  const start = buildTrendStartDate();
+
+  const query =
+    scope === todoListScopeSchema.archived
+      ? archivedTrendsQuery(start)
+      : activeTrendsQuery(start);
+
+  const result = await db.execute(query);
 
   const rows = result.rows as TrendRow[];
   if (rows.length === 0) {
@@ -86,13 +149,15 @@ export async function getTodoStatsTrends(): Promise<TodoStatsTrends> {
   };
 }
 
-export async function getTodoStatsSnapshot(): Promise<{
+export async function getTodoStatsSnapshot(
+  scope: TodoListScope = todoListScopeSchema.active,
+): Promise<{
   counts: TodoStats;
   trends: TodoStatsTrends;
 }> {
-  const counts = await getTodoStats();
+  const counts = await getTodoStats(scope);
   try {
-    const trends = await getTodoStatsTrends();
+    const trends = await getTodoStatsTrends(scope);
     return { counts, trends };
   } catch {
     return { counts, trends: EMPTY_TRENDS };

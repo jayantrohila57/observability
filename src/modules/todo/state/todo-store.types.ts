@@ -2,6 +2,7 @@ import type {
   TodoRepository,
   UpdateTodoPayload,
 } from "../application/ports/todo.repository";
+import type { TodoListScope } from "../application/todo-list-scope";
 import type { TodoPageSize } from "../domain/todo.constants";
 import type {
   Todo,
@@ -15,10 +16,12 @@ import type {
 } from "../domain/todo.types";
 import type { TodoDueDateRange } from "../domain/todo-due-date-range";
 import type { TodoFormFieldErrors } from "../domain/todo-form.validation";
-import type { ListTodoInput } from "../todo.schema";
+import type { ListTodoQuery } from "../todo.schema";
 
 export type TodoStoreDeps = {
   repository: TodoRepository;
+  listScope: TodoListScope;
+  enableStats?: boolean;
 };
 
 export type FetchListOptions = {
@@ -59,7 +62,7 @@ export type ListSlice = {
   setPageSize: (pageSize: TodoPageSize) => void;
   clearListFilters: () => void;
   setPage: (page: number) => void;
-  hydrateListQuery: (input: ListTodoInput) => void;
+  hydrateListQuery: (input: ListTodoQuery) => void;
   fetchList: (options?: FetchListOptions) => Promise<void>;
   retryList: () => Promise<void>;
 };
@@ -70,14 +73,18 @@ export type PendingBulkAction =
   | { kind: "dueDate"; dueDate: string | null };
 
 export type SelectionSlice = {
+  listScope: TodoListScope;
   selectedIds: string[];
   pendingDeleteIds: string[];
+  pendingRestoreIds: string[];
   pendingBulkAction: PendingBulkAction | null;
   toggleSelection: (id: string, checked: boolean) => void;
   toggleAllOnPage: (checked: boolean) => void;
   clearSelection: () => void;
   requestDelete: (ids: string[]) => void;
   dismissDeleteDialog: () => void;
+  requestRestore: (ids: string[]) => void;
+  dismissRestoreDialog: () => void;
   requestBulkAction: (action: PendingBulkAction) => void;
   dismissBulkDialog: () => void;
   confirmBulkAction: () => Promise<void>;
@@ -109,6 +116,7 @@ export type MutationsSlice = {
   changeStatus: (id: string, status: TodoStatus) => Promise<void>;
   bulkUpdateSelected: (data: UpdateTodoPayload) => Promise<void>;
   confirmDelete: () => Promise<void>;
+  confirmRestore: () => Promise<void>;
 };
 
 export type TodoStore = StatsSlice &

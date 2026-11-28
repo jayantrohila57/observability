@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2Icon, XIcon } from "lucide-react";
+import { ArchiveIcon, Trash2Icon, XIcon } from "lucide-react";
 
 import {
   AlertDialog,
@@ -13,21 +13,24 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
+import { todoListScopeSchema } from "../application/todo-list-scope";
 import {
   selectActionsDisabled,
   selectDeleteDialogOpen,
 } from "../state/todo.selectors";
-import { useTodoStore } from "../state/use-todo-store";
+import { useTodoListStore } from "./hooks/use-todo-list-store";
 
 export function TodoDeleteDialog() {
-  const open = useTodoStore(selectDeleteDialogOpen);
-  const count = useTodoStore((state) => state.pendingDeleteIds.length);
-  const bulkLoading = useTodoStore((state) => state.bulkLoading);
-  const dismissDeleteDialog = useTodoStore(
+  const open = useTodoListStore(selectDeleteDialogOpen);
+  const count = useTodoListStore((state) => state.pendingDeleteIds.length);
+  const listScope = useTodoListStore((state) => state.listScope);
+  const bulkLoading = useTodoListStore((state) => state.bulkLoading);
+  const dismissDeleteDialog = useTodoListStore(
     (state) => state.dismissDeleteDialog,
   );
-  const confirmDelete = useTodoStore((state) => state.confirmDelete);
-  const actionsDisabled = useTodoStore(selectActionsDisabled);
+  const confirmDelete = useTodoListStore((state) => state.confirmDelete);
+  const actionsDisabled = useTodoListStore(selectActionsDisabled);
+  const isPermanent = listScope === todoListScopeSchema.archived;
 
   return (
     <AlertDialog
@@ -41,12 +44,19 @@ export function TodoDeleteDialog() {
       <AlertDialogPopup>
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
-            <Trash2Icon aria-hidden className="size-5 text-destructive" />
-            Delete {count === 1 ? "todo" : "todos"}?
+            {isPermanent ? (
+              <Trash2Icon aria-hidden className="size-5 text-destructive" />
+            ) : (
+              <ArchiveIcon aria-hidden className="size-5 text-foreground" />
+            )}
+            {isPermanent
+              ? `Permanently delete ${count === 1 ? "todo" : "todos"}?`
+              : `Archive ${count === 1 ? "todo" : "todos"}?`}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Permanently delete {count} {count === 1 ? "task" : "tasks"}? This
-            action cannot be undone.
+            {isPermanent
+              ? `This removes ${count} archived ${count === 1 ? "task" : "tasks"} from the system. This cannot be undone.`
+              : `Archived todos keep their status and details. You can restore them later from Archive.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -60,9 +70,17 @@ export function TodoDeleteDialog() {
             disabled={actionsDisabled}
             loading={bulkLoading}
             onClick={() => void confirmDelete()}
-            variant="destructive"
+            variant={isPermanent ? "destructive" : "default"}
           >
-            <Trash2Icon className="size-4" /> Delete
+            {isPermanent ? (
+              <>
+                <Trash2Icon className="size-4" /> Delete permanently
+              </>
+            ) : (
+              <>
+                <ArchiveIcon className="size-4" /> Archive
+              </>
+            )}
           </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>

@@ -1,11 +1,8 @@
-import { Suspense } from "react";
+import { HomeWelcome } from "@/components/layout/home-welcome";
+import { homePageMetadata } from "@/lib/site-metadata";
 
-import { TodoPage } from "@/modules/todo";
+export const metadata = homePageMetadata;
 
-export default function Home() {
-  return (
-    <Suspense fallback={null}>
-      <TodoPage />
-    </Suspense>
-  );
+export default function HomePage() {
+  return <HomeWelcome />;
 }

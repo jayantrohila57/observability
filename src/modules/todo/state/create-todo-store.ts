@@ -2,11 +2,15 @@ import { create } from "zustand";
 import type { UpdateTodoPayload } from "../application/ports/todo.repository";
 import { pickDefinedUpdatePayload } from "../application/services/bulk-update-payload";
 import {
-  bulkDeleteTodos,
+  bulkArchiveTodos,
+  bulkPermanentDeleteTodos,
+  bulkRestoreTodos,
   bulkUpdateTodos,
 } from "../application/services/todo-bulk.service";
 import { todoActionToast } from "../application/todo-action-toast";
+import { todoListScopeSchema } from "../application/todo-list-scope";
 import {
+  DEFAULT_ARCHIVE_LIST_SORT,
   DEFAULT_LIST_SORT,
   DEFAULT_PAGE_SIZE,
   PRIORITY_LABELS,
@@ -46,6 +50,11 @@ function createSearchDebouncer(
 
 export function createTodoStore(deps: TodoStoreDeps) {
   let scheduleSearchUpdate: (value: string) => void;
+  const isArchivedScope = deps.listScope === todoListScopeSchema.archived;
+  const defaultListSort = isArchivedScope
+    ? DEFAULT_ARCHIVE_LIST_SORT
+    : DEFAULT_LIST_SORT;
+  const enableStats = deps.enableStats ?? true;
 
   return create<TodoStore>()((set, get) => {
     scheduleSearchUpdate ??= createSearchDebouncer((trimmed) => {
@@ -96,7 +105,7 @@ export function createTodoStore(deps: TodoStoreDeps) {
       });
 
       try {
-        const result = await deps.repository.list({
+        const query = {
           page,
           limit: pageSize,
           search: debouncedSearch || undefined,
@@ -106,7 +115,11 @@ export function createTodoStore(deps: TodoStoreDeps) {
           dueTo: dueDateRangeFilter?.to,
           sortBy,
           sortOrder,
-        });
+        };
+
+        const result = isArchivedScope
+          ? await deps.repository.listArchived(query)
+          : await deps.repository.listActive(query);
 
         set({
           items: result.items,
@@ -116,7 +129,7 @@ export function createTodoStore(deps: TodoStoreDeps) {
           listFetching: false,
           listError: null,
         });
-        if (options?.refreshStats) {
+        if (enableStats && options?.refreshStats) {
           void fetchStats();
         }
       } catch (cause) {
@@ -129,21 +142,29 @@ export function createTodoStore(deps: TodoStoreDeps) {
       }
     };
 
+    const fetchStatsIfEnabled = async () => {
+      if (!enableStats) {
+        return;
+      }
+      await fetchStats();
+    };
+
     return {
+      listScope: deps.listScope,
       stats: null,
       statsTrends: null,
       statsError: null,
       statsLoading: false,
-      fetchStats,
-      retryStats: fetchStats,
+      fetchStats: fetchStatsIfEnabled,
+      retryStats: fetchStatsIfEnabled,
 
       search: "",
       debouncedSearch: "",
       statusFilter: null,
       priorityFilter: null,
       dueDateRangeFilter: null,
-      sortBy: DEFAULT_LIST_SORT.sortBy,
-      sortOrder: DEFAULT_LIST_SORT.sortOrder,
+      sortBy: defaultListSort.sortBy,
+      sortOrder: defaultListSort.sortOrder,
       pageSize: DEFAULT_PAGE_SIZE,
       page: 1,
       items: [],
@@ -261,6 +282,7 @@ export function createTodoStore(deps: TodoStoreDeps) {
 
       selectedIds: [],
       pendingDeleteIds: [],
+      pendingRestoreIds: [],
       pendingBulkAction: null,
 
       toggleSelection: (id, checked) => {
@@ -286,6 +308,14 @@ export function createTodoStore(deps: TodoStoreDeps) {
         }
       },
 
+      requestRestore: (ids) => set({ pendingRestoreIds: [...ids] }),
+
+      dismissRestoreDialog: () => {
+        if (!get().bulkLoading) {
+          set({ pendingRestoreIds: [] });
+        }
+      },
+
       requestBulkAction: (action) => set({ pendingBulkAction: action }),
 
       dismissBulkDialog: () => {
@@ -295,6 +325,9 @@ export function createTodoStore(deps: TodoStoreDeps) {
       },
 
       confirmBulkAction: async () => {
+        if (isArchivedScope) {
+          return;
+        }
         const action = get().pendingBulkAction;
         if (!action) {
           return;
@@ -524,12 +557,15 @@ export function createTodoStore(deps: TodoStoreDeps) {
         }
 
         const ids = [...pendingDeleteIds];
+        const runBulk = isArchivedScope
+          ? bulkPermanentDeleteTodos
+          : bulkArchiveTodos;
         set({ bulkLoading: true, actionError: null });
 
         try {
           await todoActionToast(
             (async () => {
-              const { failedIds } = await bulkDeleteTodos(deps.repository, ids);
+              const { failedIds } = await runBulk(deps.repository, ids);
               const successfulIds = ids.filter((id) => !failedIds.includes(id));
 
               set((state) => ({
@@ -541,7 +577,7 @@ export function createTodoStore(deps: TodoStoreDeps) {
 
               if (failedIds.length > 0) {
                 throw new Error(
-                  `${failedIds.length} of ${ids.length} task(s) could not be deleted.`,
+                  `${failedIds.length} of ${ids.length} task(s) could not be ${isArchivedScope ? "permanently deleted" : "archived"}.`,
                 );
               }
 
@@ -555,18 +591,88 @@ export function createTodoStore(deps: TodoStoreDeps) {
               return successfulIds.length;
             })(),
             {
-              loading:
-                ids.length === 1
-                  ? "Deleting todo…"
-                  : `Deleting ${ids.length} todos…`,
-              success: (deleted) =>
-                deleted === 1 ? "Todo deleted" : `Deleted ${deleted} todos`,
+              loading: isArchivedScope
+                ? ids.length === 1
+                  ? "Deleting permanently…"
+                  : `Deleting ${ids.length} todos permanently…`
+                : ids.length === 1
+                  ? "Archiving todo…"
+                  : `Archiving ${ids.length} todos…`,
+              success: (count) => {
+                if (isArchivedScope) {
+                  return count === 1
+                    ? "Todo permanently deleted"
+                    : `Permanently deleted ${count} todos`;
+                }
+                return count === 1
+                  ? "Todo archived"
+                  : `Archived ${count} todos`;
+              },
             },
           );
         } catch {
           await fetchList({ refreshStats: true });
         } finally {
-          set({ bulkLoading: false });
+          set({ bulkLoading: false, pendingDeleteIds: [] });
+        }
+      },
+
+      confirmRestore: async () => {
+        if (!isArchivedScope) {
+          return;
+        }
+        const { pendingRestoreIds, bulkLoading, items, page } = get();
+        if (bulkLoading || pendingRestoreIds.length === 0) {
+          return;
+        }
+
+        const ids = [...pendingRestoreIds];
+        set({ bulkLoading: true, actionError: null });
+
+        try {
+          await todoActionToast(
+            (async () => {
+              const { failedIds } = await bulkRestoreTodos(
+                deps.repository,
+                ids,
+              );
+              const successfulIds = ids.filter((id) => !failedIds.includes(id));
+
+              set((state) => ({
+                selectedIds: state.selectedIds.filter(
+                  (id) => !successfulIds.includes(id),
+                ),
+                pendingRestoreIds: failedIds,
+              }));
+
+              if (failedIds.length > 0) {
+                throw new Error(
+                  `${failedIds.length} of ${ids.length} task(s) could not be restored.`,
+                );
+              }
+
+              await fetchList();
+
+              if (page > 1 && items.length <= successfulIds.length) {
+                set({ page: Math.max(1, page - 1) });
+                await fetchList();
+              }
+
+              return successfulIds.length;
+            })(),
+            {
+              loading:
+                ids.length === 1
+                  ? "Restoring todo…"
+                  : `Restoring ${ids.length} todos…`,
+              success: (count) =>
+                count === 1 ? "Todo restored" : `Restored ${count} todos`,
+            },
+          );
+        } catch {
+          await fetchList();
+        } finally {
+          set({ bulkLoading: false, pendingRestoreIds: [] });
         }
       },
     };

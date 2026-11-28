@@ -9,6 +9,9 @@ export const selectActionsDisabled = (state: TodoStore) =>
 export const selectDeleteDialogOpen = (state: TodoStore) =>
   state.pendingDeleteIds.length > 0;
 
+export const selectRestoreDialogOpen = (state: TodoStore) =>
+  state.pendingRestoreIds.length > 0;
+
 export const selectBulkDialogOpen = (state: TodoStore) =>
   state.pendingBulkAction !== null;
 

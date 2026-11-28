@@ -8,6 +8,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { siteConfig } from "@/lib/site-config";
 
 export function AppSidebarLogo() {
   const { toggleSidebar } = useSidebar();
@@ -17,7 +18,7 @@ export function AppSidebarLogo() {
       <SidebarMenuItem>
         <SidebarMenuButton
           size="lg"
-          tooltip="TODO"
+          tooltip={siteConfig.name}
           onClick={toggleSidebar}
           className="group-data-[collapsible=icon]:!p-0"
         >
@@ -26,9 +27,11 @@ export function AppSidebarLogo() {
           </div>
 
           <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-            <span className="truncate font-semibold">TODO</span>
+            <span className="truncate font-semibold">
+              {siteConfig.shortName}
+            </span>
             <span className="truncate text-xs text-muted-foreground">
-              Task Management
+              {siteConfig.tagline}
             </span>
           </div>
         </SidebarMenuButton>

@@ -11,7 +11,8 @@ import {
   type TodoListQueryUrlState,
 } from "../../application/list-todo-query-url";
 import { parseListTodoQuery } from "../../application/parse-list-todo-query";
-import { useTodoStore } from "../../state/use-todo-store";
+import { useTodoListStoreApi } from "../todo-list-store-context";
+import { useTodoListStore } from "./use-todo-list-store";
 
 function pickListQueryFromStore(state: {
   page: number;
@@ -39,29 +40,34 @@ export function useTodoListQuerySync() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const useStore = useTodoListStoreApi();
 
-  const hydrateListQuery = useTodoStore((state) => state.hydrateListQuery);
-  const fetchList = useTodoStore((state) => state.fetchList);
-  const fetchStats = useTodoStore((state) => state.fetchStats);
+  const hydrateListQuery = useTodoListStore((state) => state.hydrateListQuery);
+  const fetchList = useTodoListStore((state) => state.fetchList);
+  const fetchStats = useTodoListStore((state) => state.fetchStats);
 
-  const listQuery = useTodoStore(
+  const listQuery = useTodoListStore(
     useShallow((state) => pickListQueryFromStore(state)),
   );
 
   const bootstrapped = useRef(false);
   const applyingFromUrl = useRef(false);
+  const urlSyncReady = useRef(false);
 
   useEffect(() => {
     const params = new URLSearchParams(searchParams.toString());
     const parsed = parseListTodoQuery(params);
-    const current = pickListQueryFromStore(useTodoStore.getState());
+    const current = pickListQueryFromStore(useStore.getState());
 
     if (!bootstrapped.current) {
       if (parsed.ok && !listUrlStateMatchesInput(current, parsed.data)) {
         hydrateListQuery(parsed.data);
       }
       bootstrapped.current = true;
-      void Promise.all([fetchList(), fetchStats()]);
+      urlSyncReady.current = false;
+      void Promise.all([fetchList(), fetchStats()]).finally(() => {
+        urlSyncReady.current = true;
+      });
       return;
     }
 
@@ -71,16 +77,26 @@ export function useTodoListQuerySync() {
       applyingFromUrl.current = false;
       void fetchList();
     }
-  }, [searchParams, hydrateListQuery, fetchList, fetchStats]);
+  }, [
+    searchParams,
+    hydrateListQuery,
+    fetchList,
+    fetchStats,
+    useStore.getState,
+  ]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: listQuery re-runs when store list filters change
   useEffect(() => {
-    if (!bootstrapped.current || applyingFromUrl.current) {
+    if (
+      !bootstrapped.current ||
+      applyingFromUrl.current ||
+      !urlSyncReady.current
+    ) {
       return;
     }
 
     const nextQuery = serializeListTodoQuery(
-      pickListQueryFromStore(useTodoStore.getState()),
+      pickListQueryFromStore(useStore.getState()),
     );
     const currentQuery = searchParams.toString();
 

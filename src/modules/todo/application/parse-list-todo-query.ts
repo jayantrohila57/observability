@@ -1,5 +1,5 @@
-import type { ListTodoInput } from "../todo.schema";
-import { listTodoSchema } from "../todo.schema";
+import type { ListTodoQuery } from "../todo.schema";
+import { listTodoQuerySchema } from "../todo.schema";
 
 function readNumberParam(
   params: URLSearchParams,
@@ -27,8 +27,8 @@ function readStringParam(
 /** Parse HTTP query params into a validated todo list input (defaults applied). */
 export function parseListTodoQuery(
   params: URLSearchParams,
-): { ok: true; data: ListTodoInput } | { ok: false; error: string } {
-  const parsed = listTodoSchema.safeParse({
+): { ok: true; data: ListTodoQuery } | { ok: false; error: string } {
+  const parsed = listTodoQuerySchema.safeParse({
     page: readNumberParam(params, "page"),
     limit: readNumberParam(params, "limit"),
     search: readStringParam(params, "search"),

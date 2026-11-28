@@ -12,9 +12,14 @@ export type UpdateTodoPayload = Partial<TodoFormValues> & {
 };
 
 export interface TodoRepository {
-  list(query: TodoListQuery): Promise<TodoListPage>;
+  /** Active todos only (`archivedAt` is null). */
+  listActive(query: TodoListQuery): Promise<TodoListPage>;
+  /** Archived todos only (`archivedAt` is set). */
+  listArchived(query: TodoListQuery): Promise<TodoListPage>;
   stats(): Promise<TodoStatsSnapshot>;
   create(input: TodoFormValues): Promise<Todo>;
   update(id: string, data: UpdateTodoPayload): Promise<Todo>;
-  delete(id: string): Promise<void>;
+  archive(id: string): Promise<void>;
+  restore(id: string): Promise<void>;
+  permanentDelete(id: string): Promise<void>;
 }

@@ -145,7 +145,7 @@ function StatSegment({
           color={config.sparklineColor}
           curve={config.sparklineCurve ?? "monotone"}
           data={trend}
-          fill={config.sparklineFill ?? "gradient"}
+          fill={config.sparklineFill ?? "dots"}
           pointLabels={trendDayLabels}
           strokeWidth={1.25}
           tooltipIcon={Icon}

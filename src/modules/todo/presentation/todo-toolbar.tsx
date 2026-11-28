@@ -1,8 +1,6 @@
 "use client";
 
-import { PlusIcon, SearchIcon } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
+import { SearchIcon } from "lucide-react";
 import {
   InputGroup,
   InputGroupAddon,
@@ -14,25 +12,28 @@ import {
   selectActionsDisabled,
   selectListIsPending,
 } from "../state/todo.selectors";
-import { useTodoStore } from "../state/use-todo-store";
 import { TodoToolbarDueFilter } from "./components/todo-toolbar-due-filter";
 import { TodoToolbarFilters } from "./components/todo-toolbar-filters";
 import { TodoToolbarSkeleton } from "./components/todo-toolbar-skeleton";
 import { TODO_TOOLBAR_CONTROL_SURFACE_CLASS } from "./constants/toolbar";
+import { useTodoListStore } from "./hooks/use-todo-list-store";
 export function TodoToolbar() {
-  const search = useTodoStore((state) => state.search);
-  const statusFilter = useTodoStore((state) => state.statusFilter);
-  const priorityFilter = useTodoStore((state) => state.priorityFilter);
-  const dueDateRangeFilter = useTodoStore((state) => state.dueDateRangeFilter);
-  const setSearch = useTodoStore((state) => state.setSearch);
-  const setStatusFilter = useTodoStore((state) => state.setStatusFilter);
-  const setPriorityFilter = useTodoStore((state) => state.setPriorityFilter);
-  const setDueDateRangeFilter = useTodoStore(
+  const search = useTodoListStore((state) => state.search);
+  const statusFilter = useTodoListStore((state) => state.statusFilter);
+  const priorityFilter = useTodoListStore((state) => state.priorityFilter);
+  const dueDateRangeFilter = useTodoListStore(
+    (state) => state.dueDateRangeFilter,
+  );
+  const setSearch = useTodoListStore((state) => state.setSearch);
+  const setStatusFilter = useTodoListStore((state) => state.setStatusFilter);
+  const setPriorityFilter = useTodoListStore(
+    (state) => state.setPriorityFilter,
+  );
+  const setDueDateRangeFilter = useTodoListStore(
     (state) => state.setDueDateRangeFilter,
   );
-  const openCreate = useTodoStore((state) => state.openCreate);
-  const actionsDisabled = useTodoStore(selectActionsDisabled);
-  const isPending = useTodoStore(selectListIsPending);
+  const actionsDisabled = useTodoListStore(selectActionsDisabled);
+  const isPending = useTodoListStore(selectListIsPending);
 
   if (isPending) {
     return <TodoToolbarSkeleton />;
@@ -82,11 +83,6 @@ export function TodoToolbar() {
           dueDateRangeFilter={dueDateRangeFilter}
           onDueDateRangeChange={setDueDateRangeFilter}
         />
-      </div>
-      <div className="ms-auto flex shrink-0 items-center gap-2">
-        <Button disabled={actionsDisabled} onClick={openCreate} size="sm">
-          <PlusIcon aria-hidden className="size-4 shrink-0" /> Create Todo
-        </Button>
       </div>
     </div>
   );

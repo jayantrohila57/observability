@@ -16,8 +16,10 @@ import { todos } from "@/db/schema";
 
 import type { TodoListPage } from "../domain/todo.types";
 import type { ListTodoInput } from "../todo.schema";
+import { todoScopeWhere } from "./todo-list-scope";
 
 const SORT_COLUMNS = {
+  archivedAt: todos.archivedAt,
   createdAt: todos.createdAt,
   dueDate: todos.dueDate,
   priority: todos.priority,
@@ -35,6 +37,7 @@ function buildListWhere(input: ListTodoInput): SQL | undefined {
   const search = input.search?.trim();
 
   return and(
+    todoScopeWhere(input.scope),
     input.status ? eq(todos.status, input.status) : undefined,
     input.priority ? eq(todos.priority, input.priority) : undefined,
     input.dueFrom && input.dueTo

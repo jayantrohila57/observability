@@ -19,9 +19,13 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import {
+  readSidebarOpenFromDocument,
+  SIDEBAR_STATE_COOKIE,
+} from "@/lib/sidebar-state";
 import { cn } from "@/lib/utils";
 
-const SIDEBAR_COOKIE_NAME: string = "sidebar_state";
+const SIDEBAR_COOKIE_NAME: string = SIDEBAR_STATE_COOKIE;
 const SIDEBAR_COOKIE_MAX_AGE: number = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH: string = "16rem";
 const SIDEBAR_WIDTH_MOBILE: string = "18rem";
@@ -91,6 +95,17 @@ export function SidebarProvider({
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
   const [_open, _setOpen] = React.useState(defaultOpen);
+
+  React.useLayoutEffect(() => {
+    if (openProp !== undefined) {
+      return;
+    }
+    const fromCookie = readSidebarOpenFromDocument();
+    if (fromCookie !== undefined) {
+      _setOpen(fromCookie);
+    }
+  }, [openProp]);
+
   const open = openProp ?? _open;
   const setOpen = React.useCallback(
     async (value: boolean | ((value: boolean) => boolean)) => {
@@ -264,7 +279,7 @@ export function Sidebar({
         {...props}
       >
         <div
-          className="flex h-full w-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm/5"
+          className="flex h-full w-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm/5 group-data-[variant=inset]:rounded-xl"
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
         >

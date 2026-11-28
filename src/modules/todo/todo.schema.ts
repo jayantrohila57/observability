@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { todoListScopeSchema } from "./application/todo-list-scope";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "./domain/todo.constants";
 
 export const todoStatusSchema = z.enum(["todo", "in_progress", "done"]);
@@ -41,11 +42,17 @@ export const updateTodoInputSchema = z.object({
 });
 
 export const listTodoSortBySchema = z.enum([
+  "archivedAt",
   "createdAt",
   "dueDate",
   "priority",
   "status",
   "title",
+]);
+
+export const listTodoScopeSchema = z.enum([
+  todoListScopeSchema.active,
+  todoListScopeSchema.archived,
 ]);
 
 export const listTodoSortOrderSchema = z.enum(["asc", "desc"]);
@@ -62,7 +69,33 @@ export const listTodoLimitSchema = z
 
 export const todoStatsSchema = z.object({});
 
-export const listTodoSchema = z
+const listDueRangeRefine = (
+  data: {
+    dueFrom?: string;
+    dueTo?: string;
+  },
+  ctx: z.RefinementCtx,
+) => {
+  const hasFrom = data.dueFrom !== undefined;
+  const hasTo = data.dueTo !== undefined;
+  if (hasFrom !== hasTo) {
+    ctx.addIssue({
+      code: "custom",
+      message: "dueFrom and dueTo must both be set",
+    });
+    return;
+  }
+  const { dueFrom, dueTo } = data;
+  if (hasFrom && hasTo && dueFrom && dueTo && dueFrom > dueTo) {
+    ctx.addIssue({
+      code: "custom",
+      message: "dueFrom must be ≤ dueTo",
+    });
+  }
+};
+
+/** Client / URL list params — scope is never accepted from the client. */
+export const listTodoQuerySchema = z
   .object({
     page: z.number().int().min(1).max(100000).default(1),
 
@@ -82,26 +115,26 @@ export const listTodoSchema = z
 
     sortOrder: listTodoSortOrderSchema.default("desc"),
   })
-  .refine(
-    (data) => {
-      const hasFrom = data.dueFrom !== undefined;
-      const hasTo = data.dueTo !== undefined;
-      if (hasFrom !== hasTo) {
-        return false;
-      }
-      const { dueFrom, dueTo } = data;
-      if (hasFrom && hasTo && dueFrom && dueTo && dueFrom > dueTo) {
-        return false;
-      }
-      return true;
-    },
-    { message: "dueFrom and dueTo must both be set and dueFrom ≤ dueTo" },
-  );
+  .superRefine(listDueRangeRefine);
+
+export type ListTodoQuery = z.infer<typeof listTodoQuerySchema>;
+
+/** Internal list input — scope is always set on the server or store, never from URL. */
+export type ListTodoInput = ListTodoQuery & {
+  scope: z.infer<typeof listTodoScopeSchema>;
+};
+
+export function withListScope(
+  query: ListTodoQuery,
+  scope: z.infer<typeof listTodoScopeSchema>,
+): ListTodoInput {
+  return { ...query, scope };
+}
 
 export type TodoStatus = z.infer<typeof todoStatusSchema>;
 export type TodoPriority = z.infer<typeof todoPrioritySchema>;
 export type CreateTodoInput = z.input<typeof createTodoSchema>;
 export type UpdateTodoInput = z.infer<typeof updateTodoInputSchema>;
-export type ListTodoInput = z.infer<typeof listTodoSchema>;
+export type ListTodoScope = z.infer<typeof listTodoScopeSchema>;
 export type ListTodoSortBy = z.infer<typeof listTodoSortBySchema>;
 export type ListTodoSortOrder = z.infer<typeof listTodoSortOrderSchema>;

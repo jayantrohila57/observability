@@ -26,7 +26,7 @@ import {
   selectBulkDialogOpen,
 } from "../state/todo.selectors";
 import type { PendingBulkAction } from "../state/todo-store.types";
-import { useTodoStore } from "../state/use-todo-store";
+import { useTodoListStore } from "./hooks/use-todo-list-store";
 
 function bulkActionTitle(action: PendingBulkAction, _count: number): string {
   switch (action.kind) {
@@ -76,13 +76,17 @@ function BulkActionIcon({ action }: { action: PendingBulkAction }) {
 }
 
 export function TodoBulkConfirmDialog() {
-  const open = useTodoStore(selectBulkDialogOpen);
-  const action = useTodoStore((state) => state.pendingBulkAction);
-  const selectedCount = useTodoStore((state) => state.selectedIds.length);
-  const bulkLoading = useTodoStore((state) => state.bulkLoading);
-  const dismissBulkDialog = useTodoStore((state) => state.dismissBulkDialog);
-  const confirmBulkAction = useTodoStore((state) => state.confirmBulkAction);
-  const actionsDisabled = useTodoStore(selectActionsDisabled);
+  const open = useTodoListStore(selectBulkDialogOpen);
+  const action = useTodoListStore((state) => state.pendingBulkAction);
+  const selectedCount = useTodoListStore((state) => state.selectedIds.length);
+  const bulkLoading = useTodoListStore((state) => state.bulkLoading);
+  const dismissBulkDialog = useTodoListStore(
+    (state) => state.dismissBulkDialog,
+  );
+  const confirmBulkAction = useTodoListStore(
+    (state) => state.confirmBulkAction,
+  );
+  const actionsDisabled = useTodoListStore(selectActionsDisabled);
 
   if (!action) {
     return null;

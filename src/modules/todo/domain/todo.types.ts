@@ -1,5 +1,7 @@
 import type { Todo } from "@/db/schema";
 
+import type { ListTodoQuery } from "../todo.schema";
+
 export type { Todo };
 export type TodoStatus = Todo["status"];
 export type TodoPriority = Todo["priority"];
@@ -18,6 +20,7 @@ export type TodoListPage = {
 };
 
 export type TodoListSortBy =
+  | "archivedAt"
   | "createdAt"
   | "dueDate"
   | "priority"
@@ -41,14 +44,4 @@ export type TodoStatsSnapshot = {
   trends: TodoStatsTrends;
 };
 
-export type TodoListQuery = {
-  page: number;
-  limit: number;
-  search?: string;
-  status?: TodoStatus;
-  priority?: TodoPriority;
-  dueFrom?: string;
-  dueTo?: string;
-  sortBy: TodoListSortBy;
-  sortOrder: TodoListSortOrder;
-};
+export type TodoListQuery = ListTodoQuery;

@@ -25,12 +25,42 @@ export async function bulkUpdateTodos(
   return { failedIds: [...failedIds] };
 }
 
-export async function bulkDeleteTodos(
+export async function bulkArchiveTodos(
   repository: TodoRepository,
   ids: readonly string[],
 ): Promise<BulkOperationResult> {
   const results = await Promise.allSettled(
-    ids.map((id) => repository.delete(id)),
+    ids.map((id) => repository.archive(id)),
+  );
+
+  const failedIds = ids.filter(
+    (_, index) => results[index]?.status === "rejected",
+  );
+
+  return { failedIds: [...failedIds] };
+}
+
+export async function bulkRestoreTodos(
+  repository: TodoRepository,
+  ids: readonly string[],
+): Promise<BulkOperationResult> {
+  const results = await Promise.allSettled(
+    ids.map((id) => repository.restore(id)),
+  );
+
+  const failedIds = ids.filter(
+    (_, index) => results[index]?.status === "rejected",
+  );
+
+  return { failedIds: [...failedIds] };
+}
+
+export async function bulkPermanentDeleteTodos(
+  repository: TodoRepository,
+  ids: readonly string[],
+): Promise<BulkOperationResult> {
+  const results = await Promise.allSettled(
+    ids.map((id) => repository.permanentDelete(id)),
   );
 
   const failedIds = ids.filter(

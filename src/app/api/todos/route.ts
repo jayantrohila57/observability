@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import { logger } from "@/lib/logger";
 import { listTodos } from "@/modules/todo/application/list-todos";
 import { parseListTodoQuery } from "@/modules/todo/application/parse-list-todo-query";
+import { todoListScopeSchema } from "@/modules/todo/application/todo-list-scope";
+import { withListScope } from "@/modules/todo/todo.schema";
 
 export async function GET(request: Request) {
   await connection();
@@ -27,7 +29,9 @@ export async function GET(request: Request) {
   }
 
   try {
-    const result = await listTodos(query.data);
+    const result = await listTodos(
+      withListScope(query.data, todoListScopeSchema.active),
+    );
 
     log.info(
       {

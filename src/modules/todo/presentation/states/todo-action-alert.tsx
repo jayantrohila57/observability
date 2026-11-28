@@ -5,7 +5,7 @@ import { RotateCcwIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-import { useTodoStore } from "../../state/use-todo-store";
+import { useTodoListStore } from "../hooks/use-todo-list-store";
 import { TodoErrorState } from "./todo-error-state";
 
 type TodoActionAlertProps = {
@@ -14,8 +14,8 @@ type TodoActionAlertProps = {
 };
 
 export function TodoActionAlert({ variant = "inline" }: TodoActionAlertProps) {
-  const message = useTodoStore((state) => state.actionError);
-  const clearActionError = useTodoStore((state) => state.clearActionError);
+  const message = useTodoListStore((state) => state.actionError);
+  const clearActionError = useTodoListStore((state) => state.clearActionError);
 
   if (!message) {
     return null;

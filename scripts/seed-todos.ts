@@ -4,6 +4,7 @@
  * Usage:
  *   DATABASE_URL=postgresql://... pnpm seed:todos
  *   SEED_TODO_COUNT=800 pnpm seed:todos
+ *   SEED_ARCHIVED_FRACTION=0.15 pnpm seed:todos
  */
 
 import { faker } from "@faker-js/faker";
@@ -20,6 +21,16 @@ const PRIORITIES = ["low", "medium", "high"] as const;
 
 const DEFAULT_COUNT = 600;
 const BATCH_SIZE = 150;
+/** Share of seeded rows that appear on the archive page (archived_at set). */
+const DEFAULT_ARCHIVED_FRACTION = 0.12;
+
+function parseArchivedFraction(): number {
+  const raw = process.env.SEED_ARCHIVED_FRACTION;
+  if (!raw) return DEFAULT_ARCHIVED_FRACTION;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 0) return DEFAULT_ARCHIVED_FRACTION;
+  return Math.min(parsed, 0.5);
+}
 
 function parseCount(): number {
   const fromEnv = process.env.SEED_TODO_COUNT;
@@ -50,7 +61,10 @@ function weightedStatus(): (typeof STATUSES)[number] {
   return "done";
 }
 
-function buildTodoRow(_index: number): typeof schema.todos.$inferInsert {
+function buildTodoRow(
+  _index: number,
+  archivedFraction: number,
+): typeof schema.todos.$inferInsert {
   const status = weightedStatus();
   const createdAt = faker.date.between({
     from: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000),
@@ -101,6 +115,11 @@ function buildTodoRow(_index: number): typeof schema.todos.$inferInsert {
       { probability: 0.82 },
     ) ?? null;
 
+  const archivedAt =
+    archivedFraction > 0 && faker.datatype.boolean(archivedFraction)
+      ? faker.date.between({ from: updatedAt, to: new Date() })
+      : null;
+
   return {
     title: title.slice(0, 160),
     description: description ? description.slice(0, 2000) : null,
@@ -109,6 +128,7 @@ function buildTodoRow(_index: number): typeof schema.todos.$inferInsert {
     dueDate,
     createdAt,
     updatedAt,
+    archivedAt,
   };
 }
 
@@ -121,6 +141,7 @@ async function main() {
   }
 
   const count = parseCount();
+  const archivedFraction = parseArchivedFraction();
   const seed = process.env.SEED_FAKER_SEED;
   if (seed) {
     faker.seed(Number(seed));
@@ -137,7 +158,7 @@ async function main() {
     for (let offset = 0; offset < count; offset += BATCH_SIZE) {
       const batchCount = Math.min(BATCH_SIZE, count - offset);
       const rows = Array.from({ length: batchCount }, (_, i) =>
-        buildTodoRow(offset + i),
+        buildTodoRow(offset + i, archivedFraction),
       );
       await db.insert(schema.todos).values(rows);
       process.stdout.write(

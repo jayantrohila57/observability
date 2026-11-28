@@ -9,7 +9,6 @@ export function TodoToolbarSkeleton() {
         <Skeleton className="h-8 w-[9.25rem] rounded-lg" />
         <Skeleton className="h-8 w-[10.25rem] rounded-lg" />
       </div>
-      <Skeleton className="ms-auto h-8 w-[7.25rem] shrink-0 rounded-md" />
     </div>
   );
 }

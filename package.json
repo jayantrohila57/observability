@@ -9,6 +9,7 @@
     "lint": "biome check",
     "test": "vitest run",
     "seed:todos": "tsx scripts/seed-todos.ts",
+    "seed:archive-sample": "tsx scripts/archive-sample-todos.ts",
     "fix": "biome check --write .",
     "fix:all": "biome check --write --unsafe .",
     "format": "biome format --write",

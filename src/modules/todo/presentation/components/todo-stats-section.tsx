@@ -1,14 +1,14 @@
 "use client";
 
-import { useTodoStore } from "../../state/use-todo-store";
+import { useTodoListStore } from "../hooks/use-todo-list-store";
 import { TodoStatsCards } from "./todo-stats-cards";
 
 export function TodoStatsSection() {
-  const stats = useTodoStore((state) => state.stats);
-  const statsTrends = useTodoStore((state) => state.statsTrends);
-  const statsError = useTodoStore((state) => state.statsError);
-  const statsLoading = useTodoStore((state) => state.statsLoading);
-  const retryStats = useTodoStore((state) => state.retryStats);
+  const stats = useTodoListStore((state) => state.stats);
+  const statsTrends = useTodoListStore((state) => state.statsTrends);
+  const statsError = useTodoListStore((state) => state.statsError);
+  const statsLoading = useTodoListStore((state) => state.statsLoading);
+  const retryStats = useTodoListStore((state) => state.retryStats);
 
   return (
     <TodoStatsCards

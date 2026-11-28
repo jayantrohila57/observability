@@ -15,9 +15,10 @@ import { cn } from "@/lib/utils";
 
 type TodoEmptyStateProps = {
   hasActiveFilters: boolean;
-  onCreate: () => void;
+  onCreate?: () => void;
   onClearFilters: () => void;
   actionsDisabled: boolean;
+  archiveView?: boolean;
   className?: string;
 };
 
@@ -26,6 +27,7 @@ export function TodoEmptyState({
   onCreate,
   onClearFilters,
   actionsDisabled,
+  archiveView = false,
   className,
 }: TodoEmptyStateProps) {
   return (
@@ -39,12 +41,18 @@ export function TodoEmptyState({
           )}
         </EmptyMedia>
         <EmptyTitle>
-          {hasActiveFilters ? "No matching todos" : "No todos yet"}
+          {hasActiveFilters
+            ? "No matching todos"
+            : archiveView
+              ? "No archived todos"
+              : "No todos yet"}
         </EmptyTitle>
         <EmptyDescription>
           {hasActiveFilters
             ? "Try different filters or clear them to see more todos."
-            : "Create your first task to get started."}
+            : archiveView
+              ? "Archived tasks you remove from the active list will appear here."
+              : "Create your first task to get started."}
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
@@ -58,12 +66,12 @@ export function TodoEmptyState({
             <SearchXIcon className="size-4" aria-hidden="true" />
             Clear filters
           </Button>
-        ) : (
+        ) : onCreate ? (
           <Button disabled={actionsDisabled} onClick={onCreate} size="sm">
             <PlusIcon className="size-4" aria-hidden="true" />
             Create Todo
           </Button>
-        )}
+        ) : null}
       </EmptyContent>
     </Empty>
   );

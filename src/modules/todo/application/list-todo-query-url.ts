@@ -10,7 +10,7 @@ import type {
   TodoStatus,
 } from "../domain/todo.types";
 import type { TodoDueDateRange } from "../domain/todo-due-date-range";
-import type { ListTodoInput } from "../todo.schema";
+import type { ListTodoQuery } from "../todo.schema";
 
 export type TodoListQueryUrlState = {
   page: number;
@@ -23,7 +23,7 @@ export type TodoListQueryUrlState = {
   sortOrder: TodoListSortOrder;
 };
 
-function dueRangeFromInput(input: ListTodoInput): TodoDueDateRange | null {
+function dueRangeFromInput(input: ListTodoQuery): TodoDueDateRange | null {
   if (input.dueFrom && input.dueTo) {
     return { from: input.dueFrom, to: input.dueTo };
   }
@@ -48,7 +48,7 @@ export function pickListQueryUrlState(state: TodoListQueryUrlState) {
 }
 
 export function listTodoInputToUrlState(
-  input: ListTodoInput,
+  input: ListTodoQuery,
 ): TodoListQueryUrlState {
   return {
     page: input.page,
@@ -64,7 +64,7 @@ export function listTodoInputToUrlState(
 
 export function listUrlStateMatchesInput(
   state: TodoListQueryUrlState,
-  input: ListTodoInput,
+  input: ListTodoQuery,
 ): boolean {
   return (
     state.page === input.page &&

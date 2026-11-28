@@ -209,7 +209,11 @@ function Sparkline({
               dataKey="y"
               stroke={color}
               strokeWidth={strokeWidth}
-              dot={false}
+              dot={{
+                fill: color,
+                r: 2,
+                strokeWidth: 0,
+              }}
               isAnimationActive={animationActive}
               animationDuration={animationDuration}
               animationEasing="ease-out"
