@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
+import { todosPageMetadata } from "@/lib/site-metadata";
 
-export const metadata: Metadata = {
-  title: "Todos",
-  description: "Manage your todos",
-};
+export const metadata = todosPageMetadata;
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
