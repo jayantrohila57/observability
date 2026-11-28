@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { connection } from "next/server";
-
-import { getDb } from "@/db";
-import { todos } from "@/db/schema";
 import { logger } from "@/lib/logger";
+import { listTodos } from "@/modules/todo/application/list-todos";
+import { parseListTodoQuery } from "@/modules/todo/application/parse-list-todo-query";
 
-export async function GET() {
+export async function GET(request: Request) {
   await connection();
 
   const requestId = randomUUID();
   const start = performance.now();
+  const { searchParams } = new URL(request.url);
 
   const log = logger.child({
     requestId,
@@ -17,14 +17,28 @@ export async function GET() {
     route: "/api/todos",
   });
 
+  const query = parseListTodoQuery(searchParams);
+  if (!query.ok) {
+    log.info({ statusCode: 400 }, "Invalid todo list query");
+    return Response.json(
+      { error: query.error, requestId },
+      { status: 400, headers: { "x-request-id": requestId } },
+    );
+  }
+
   try {
-    const result = await getDb().select().from(todos);
+    const result = await listTodos(query.data);
 
     log.info(
       {
         statusCode: 200,
         durationMs: Math.round(performance.now() - start),
-        count: result.length,
+        returnedCount: result.items.length,
+        total: result.total,
+        page: query.data.page,
+        limit: query.data.limit,
+        sortBy: query.data.sortBy,
+        sortOrder: query.data.sortOrder,
       },
       "Todos fetched successfully",
     );

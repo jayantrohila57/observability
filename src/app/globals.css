@@ -262,6 +262,83 @@
   --code-highlight: --alpha(var(--color-white) / 4%);
 }
 
+@layer utilities {
+  /**
+   * Thumb-only scrollbar: transparent track, themed handle.
+   * Uses theme tokens (--muted-foreground, --radius-lg).
+   */
+  /**
+   * Scrollbar matches surface (--scrollbar-surface, default --card): track
+   * transparent, no arrow buttons; thumb visible only on hover.
+   */
+  .scrollbar-thumb-only {
+    --scrollbar-surface: var(--card);
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-surface) transparent;
+  }
+
+  .scrollbar-thumb-only::-webkit-scrollbar {
+    width: 0.5rem;
+    height: 0.5rem;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .scrollbar-thumb-only::-webkit-scrollbar-button,
+  .scrollbar-thumb-only::-webkit-scrollbar-button:single-button,
+  .scrollbar-thumb-only::-webkit-scrollbar-button:vertical:start:decrement,
+  .scrollbar-thumb-only::-webkit-scrollbar-button:vertical:end:increment,
+  .scrollbar-thumb-only::-webkit-scrollbar-button:horizontal:start:decrement,
+  .scrollbar-thumb-only::-webkit-scrollbar-button:horizontal:end:increment {
+    display: none;
+    height: 0;
+    width: 0;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .scrollbar-thumb-only::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thumb-only::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .scrollbar-thumb-only::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-surface);
+    border: 2px solid var(--scrollbar-surface);
+    border-radius: var(--radius-lg);
+    background-clip: padding-box;
+  }
+
+  .scrollbar-thumb-only:hover {
+    scrollbar-color: color-mix(
+        in oklch,
+        var(--border) 70%,
+        var(--scrollbar-surface)
+      )
+      transparent;
+  }
+
+  .scrollbar-thumb-only:hover::-webkit-scrollbar-thumb {
+    background-color: color-mix(
+      in oklch,
+      var(--border) 70%,
+      var(--scrollbar-surface)
+    );
+    border-color: color-mix(
+      in oklch,
+      var(--border) 70%,
+      var(--scrollbar-surface)
+    );
+  }
+
+  .scrollbar-surface-background {
+    --scrollbar-surface: var(--background);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

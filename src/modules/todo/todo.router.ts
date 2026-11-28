@@ -1,15 +1,18 @@
 import { getLogger } from "@orpc/pino";
 import { ORPCError } from "@orpc/server";
-import { and, count, desc, eq, ilike, or } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import { todos } from "@/db/schema";
 import { publicProcedure } from "@/orpc/procedures";
 
+import { getTodoStatsSnapshot } from "./application/get-todo-stats-trends";
+import { listTodos } from "./application/list-todos";
 import {
   createTodoSchema,
   listTodoSchema,
   todoIdSchema,
+  todoStatsSchema,
   updateTodoInputSchema,
 } from "./todo.schema";
 
@@ -18,64 +21,47 @@ export const todoRouter = {
     .input(listTodoSchema)
     .handler(async ({ input, context }) => {
       const log = getLogger(context);
-      const db = getDb();
-
       const search = input.search?.trim();
-
-      const where = and(
-        input.status ? eq(todos.status, input.status) : undefined,
-
-        input.priority ? eq(todos.priority, input.priority) : undefined,
-
-        search
-          ? or(
-              ilike(todos.title, `%${search}%`),
-              ilike(todos.description, `%${search}%`),
-            )
-          : undefined,
-      );
-
-      const offset = (input.page - 1) * input.limit;
-
       const startedAt = performance.now();
 
-      const [items, totalRows] = await Promise.all([
-        db
-          .select()
-          .from(todos)
-          .where(where)
-          .orderBy(desc(todos.createdAt), desc(todos.id))
-          .limit(input.limit)
-          .offset(offset),
-
-        db.select({ total: count() }).from(todos).where(where),
-      ]);
-
-      const total = totalRows[0]?.total ?? 0;
+      const result = await listTodos(input);
 
       log?.debug(
         {
           event: "todo.list",
           page: input.page,
           limit: input.limit,
-          returnedCount: items.length,
-          total,
+          returnedCount: result.items.length,
+          total: result.total,
           hasSearch: Boolean(search),
           statusFilter: input.status ?? null,
           priorityFilter: input.priority ?? null,
+          sortBy: input.sortBy,
+          sortOrder: input.sortOrder,
           durationMs: Math.round(performance.now() - startedAt),
         },
         "Todos queried",
       );
 
-      return {
-        items,
-        total,
-        page: input.page,
-        limit: input.limit,
-        totalPages: Math.ceil(total / input.limit),
-      };
+      return result;
     }),
+
+  stats: publicProcedure.input(todoStatsSchema).handler(async ({ context }) => {
+    const log = getLogger(context);
+    const startedAt = performance.now();
+    const snapshot = await getTodoStatsSnapshot();
+
+    log?.debug(
+      {
+        event: "todo.stats",
+        ...snapshot.counts,
+        durationMs: Math.round(performance.now() - startedAt),
+      },
+      "Todo stats queried",
+    );
+
+    return snapshot;
+  }),
 
   get: publicProcedure
     .input(todoIdSchema)

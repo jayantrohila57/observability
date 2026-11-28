@@ -1,6 +1,6 @@
 "use client";
 
-import { ListTodo } from "lucide-react";
+import { ListTodoIcon } from "lucide-react";
 
 import {
   SidebarMenu,
@@ -22,7 +22,7 @@ export function AppSidebarLogo() {
           className="group-data-[collapsible=icon]:!p-0"
         >
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-            <ListTodo className="size-4" />
+            <ListTodoIcon className="size-4" />
           </div>
 
           <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">

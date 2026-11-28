@@ -1,25 +1,16 @@
-import { AppSidebar } from "@/components/layout/app-sidebar";
-import { AppSidebarHeader } from "@/components/layout/app-sidebar-header";
-import { AppSidebarMain } from "@/components/layout/app-sidebar-main";
-import { Separator } from "@/components/ui/separator";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Todos",
+  description: "Manage your todos",
+};
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <SidebarProvider
-      style={
-        {
-          "--sidebar-width": "calc(var(--spacing) * 72)",
-          "--header-height": "calc(var(--spacing) * 12)",
-        } as React.CSSProperties
-      }
-    >
-      <AppSidebar variant="inset" />
-      <SidebarInset>
-        <AppSidebarHeader />
-        <Separator />
-        <AppSidebarMain>{children}</AppSidebarMain>
-      </SidebarInset>
-    </SidebarProvider>
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      </main>
+    </div>
   );
 }
