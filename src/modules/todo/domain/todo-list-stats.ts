@@ -21,6 +21,37 @@ export type TodoStatsPriorityKey =
   | "priorityHigh"
   | "priorityUrgent";
 
+export type TodoStatsDeadlineKey =
+  | "overdue"
+  | "dueToday"
+  | "dueNext7Days"
+  | "dueLater"
+  | "noDueDate";
+
+export type DeadlineDistributionSegment = {
+  key: TodoStatsDeadlineKey;
+  label: string;
+  count: number;
+  share: number;
+  weight: number;
+};
+
+const DEADLINE_BUCKET_LABELS: Record<TodoStatsDeadlineKey, string> = {
+  overdue: "Overdue",
+  dueToday: "Due today",
+  dueNext7Days: "Next 7 days",
+  dueLater: "Later",
+  noDueDate: "No due date",
+};
+
+const DEADLINE_BUCKET_ORDER: TodoStatsDeadlineKey[] = [
+  "overdue",
+  "dueToday",
+  "dueNext7Days",
+  "dueLater",
+  "noDueDate",
+];
+
 const STATUS_STAT_KEY: Record<
   (typeof TODO_STATUS_WORKFLOW_ORDER)[number],
   TodoStatsStatusKey
@@ -105,6 +136,24 @@ export function statusDistributionSegments(
       share,
       weight: segmentWeight(count, total),
       filterValue: status,
+    };
+  });
+}
+
+export function deadlineDistributionSegments(
+  stats: TodoStats,
+): DeadlineDistributionSegment[] {
+  const pending = todoPendingCount(stats);
+
+  return DEADLINE_BUCKET_ORDER.map((key) => {
+    const count = stats[key];
+    const share = pending > 0 ? count / pending : 0;
+    return {
+      key,
+      label: DEADLINE_BUCKET_LABELS[key],
+      count,
+      share,
+      weight: segmentWeight(count, pending),
     };
   });
 }

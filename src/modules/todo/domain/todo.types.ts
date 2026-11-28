@@ -39,6 +39,10 @@ export type TodoStats = {
   done: number;
   cancelled: number;
   overdue: number;
+  dueToday: number;
+  dueNext7Days: number;
+  dueLater: number;
+  noDueDate: number;
   priorityNone: number;
   priorityLow: number;
   priorityMedium: number;

@@ -11,6 +11,7 @@ import {
   EMPTY_ACTIVITY_FILTERS,
 } from "./activity-toolbar";
 import { ActivityStatsCards } from "./components/activity-stats-cards";
+import { useActivityListQuerySync } from "./hooks/use-activity-list-query-sync";
 import { useActivityStats } from "./hooks/use-activity-stats";
 
 export function ActivityScreen() {
@@ -18,6 +19,12 @@ export function ActivityScreen() {
     EMPTY_ACTIVITY_FILTERS,
   );
   const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useActivityListQuerySync({
+    debouncedSearch,
+    filters,
+    onFiltersChange: setFilters,
+  });
 
   useEffect(() => {
     const timer = setTimeout(

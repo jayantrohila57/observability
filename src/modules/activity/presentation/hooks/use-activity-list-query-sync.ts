@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import {
   activityFiltersToUrlState,
@@ -29,19 +29,40 @@ export function useActivityListQuerySync({
 
   const bootstrapped = useRef(false);
   const applyingFromUrl = useRef(false);
+  const allowUrlPush = useRef(false);
+  const lastPushedQuery = useRef<string | null>(null);
+  const filtersRef = useRef(filters);
+  const debouncedSearchRef = useRef(debouncedSearch);
+  const searchParamsRef = useRef(searchParams);
 
-  const urlState = activityFiltersToUrlState(filters, debouncedSearch);
+  filtersRef.current = filters;
+  debouncedSearchRef.current = debouncedSearch;
+  searchParamsRef.current = searchParams;
 
+  const serializedUrlState = useMemo(
+    () =>
+      serializeActivityListQuery(
+        activityFiltersToUrlState(filters, debouncedSearch),
+      ),
+    [filters, debouncedSearch],
+  );
+
+  // Hydrate filters when the URL changes (initial load, back/forward).
   useEffect(() => {
     const parsed = parseActivityListQueryFromParams(
       new URLSearchParams(searchParams.toString()),
     );
     if (!parsed.ok) {
       bootstrapped.current = true;
+      allowUrlPush.current = true;
+      lastPushedQuery.current = searchParams.toString();
       return;
     }
 
-    const current = activityFiltersToUrlState(filters, debouncedSearch);
+    const current = activityFiltersToUrlState(
+      filtersRef.current,
+      debouncedSearchRef.current,
+    );
 
     if (!bootstrapped.current) {
       if (!activityUrlStateMatches(current, parsed.data)) {
@@ -50,6 +71,10 @@ export function useActivityListQuerySync({
         applyingFromUrl.current = false;
       }
       bootstrapped.current = true;
+      lastPushedQuery.current = searchParams.toString();
+      queueMicrotask(() => {
+        allowUrlPush.current = true;
+      });
       return;
     }
 
@@ -61,21 +86,40 @@ export function useActivityListQuerySync({
       onFiltersChange(activityUrlStateToFilters(parsed.data));
       applyingFromUrl.current = false;
     }
-  }, [searchParams, filters, debouncedSearch, onFiltersChange]);
 
+    lastPushedQuery.current = searchParams.toString();
+  }, [searchParams, onFiltersChange]);
+
+  // Push filter changes to the URL (stable serialized deps — avoid replace loops).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: serializedUrlState triggers when filter-derived query changes
   useEffect(() => {
-    if (!bootstrapped.current || applyingFromUrl.current) {
+    if (
+      !bootstrapped.current ||
+      applyingFromUrl.current ||
+      !allowUrlPush.current
+    ) {
+      return;
+    }
+
+    const urlState = activityFiltersToUrlState(
+      filtersRef.current,
+      debouncedSearchRef.current,
+    );
+    const parsed = parseActivityListQueryFromParams(
+      new URLSearchParams(searchParamsRef.current.toString()),
+    );
+    if (parsed.ok && activityUrlStateMatches(urlState, parsed.data)) {
+      lastPushedQuery.current = serializeActivityListQuery(urlState);
       return;
     }
 
     const nextQuery = serializeActivityListQuery(urlState);
-    const currentQuery = searchParams.toString();
-
-    if (nextQuery === currentQuery) {
+    if (nextQuery === lastPushedQuery.current) {
       return;
     }
 
+    lastPushedQuery.current = nextQuery;
     const href = nextQuery ? `${pathname}?${nextQuery}` : pathname;
     router.replace(href, { scroll: false });
-  }, [urlState, pathname, router, searchParams]);
+  }, [serializedUrlState, pathname, router]);
 }

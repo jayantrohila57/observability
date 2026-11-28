@@ -24,6 +24,13 @@ const priorityTrendEmpty = () => ({
   priorityUrgent: emptySeries(),
 });
 
+const deadlineTrendEmpty = () => ({
+  dueToday: emptySeries(),
+  dueNext7Days: emptySeries(),
+  dueLater: emptySeries(),
+  noDueDate: emptySeries(),
+});
+
 const EMPTY_TRENDS: TodoStatsTrends = {
   total: emptySeries(),
   backlog: emptySeries(),
@@ -34,6 +41,7 @@ const EMPTY_TRENDS: TodoStatsTrends = {
   done: emptySeries(),
   cancelled: emptySeries(),
   overdue: emptySeries(),
+  ...deadlineTrendEmpty(),
   ...priorityTrendEmpty(),
 };
 
@@ -236,6 +244,7 @@ export async function getTodoStatsTrends(
     done: rows.map((row) => Number(row.done)),
     cancelled: rows.map((row) => Number(row.cancelled)),
     overdue: rows.map((row) => Number(row.overdue)),
+    ...deadlineTrendEmpty(),
     ...priorityTrendEmpty(),
   };
 }

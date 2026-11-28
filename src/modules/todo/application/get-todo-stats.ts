@@ -15,6 +15,10 @@ export async function getTodoStats(
 ): Promise<TodoStats> {
   const db = getDb();
   const today = formatIsoDueDate(new Date());
+  const weekEnd = formatIsoDueDate(
+    new Date(new Date(today).getTime() + 7 * 24 * 60 * 60 * 1000),
+  );
+  const openStatus = sql`${todos.status} not in ('done', 'cancelled')`;
   const scopeFilter = todoScopeWhere(scope);
 
   const [row] = await db
@@ -27,7 +31,11 @@ export async function getTodoStats(
       blocked: sql<number>`count(*) filter (where ${todos.status} = 'blocked')::int`,
       done: sql<number>`count(*) filter (where ${todos.status} = 'done')::int`,
       cancelled: sql<number>`count(*) filter (where ${todos.status} = 'cancelled')::int`,
-      overdue: sql<number>`count(*) filter (where ${todos.status} not in ('done', 'cancelled') and ${todos.dueDate} is not null and ${todos.dueDate} < ${today})::int`,
+      overdue: sql<number>`count(*) filter (where ${openStatus} and ${todos.dueDate} is not null and ${todos.dueDate} < ${today})::int`,
+      dueToday: sql<number>`count(*) filter (where ${openStatus} and ${todos.dueDate} = ${today})::int`,
+      dueNext7Days: sql<number>`count(*) filter (where ${openStatus} and ${todos.dueDate} > ${today} and ${todos.dueDate} <= ${weekEnd})::int`,
+      dueLater: sql<number>`count(*) filter (where ${openStatus} and ${todos.dueDate} > ${weekEnd})::int`,
+      noDueDate: sql<number>`count(*) filter (where ${openStatus} and ${todos.dueDate} is null)::int`,
       priorityNone: sql<number>`count(*) filter (where ${todos.priority} = 'none')::int`,
       priorityLow: sql<number>`count(*) filter (where ${todos.priority} = 'low')::int`,
       priorityMedium: sql<number>`count(*) filter (where ${todos.priority} = 'medium')::int`,
@@ -47,6 +55,10 @@ export async function getTodoStats(
     done: row?.done ?? 0,
     cancelled: row?.cancelled ?? 0,
     overdue: row?.overdue ?? 0,
+    dueToday: row?.dueToday ?? 0,
+    dueNext7Days: row?.dueNext7Days ?? 0,
+    dueLater: row?.dueLater ?? 0,
+    noDueDate: row?.noDueDate ?? 0,
     priorityNone: row?.priorityNone ?? 0,
     priorityLow: row?.priorityLow ?? 0,
     priorityMedium: row?.priorityMedium ?? 0,

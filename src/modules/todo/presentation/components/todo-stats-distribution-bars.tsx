@@ -11,10 +11,14 @@ import {
 import { cn } from "@/lib/utils";
 import { PRIORITY_BG_CLASS, PRIORITY_TEXT_CLASS } from "@/lib/workflow-colors";
 import type { TodoPriority, TodoStatus } from "../../domain/todo.types";
-import type { DistributionSegment } from "../../domain/todo-list-stats";
+import type {
+  DeadlineDistributionSegment,
+  DistributionSegment,
+} from "../../domain/todo-list-stats";
 import { todoStatSharePercent } from "../../domain/todo-stats";
 import { buildTrendDayLabels } from "../../domain/todo-stats-trend-labels";
 import {
+  DEADLINE_DISTRIBUTION_CLASS,
   PRIORITY_DISTRIBUTION_CLASS,
   STATUS_DISTRIBUTION_CLASS,
 } from "../constants/todo-stats-visuals";
@@ -192,6 +196,31 @@ export function TodoStatusDistributionBar({
           : undefined
       }
       segments={segments}
+      total={total}
+    />
+  );
+}
+
+export function TodoDeadlineDistributionBar({
+  segments,
+  total,
+  className,
+}: {
+  segments: DeadlineDistributionSegment[];
+  total: number;
+  className?: string;
+}) {
+  const mapped: DistributionSegment[] = segments.map((segment) => ({
+    ...segment,
+    filterValue: "todo",
+  }));
+
+  return (
+    <SegmentedDistributionBar
+      className={className}
+      colorMap={DEADLINE_DISTRIBUTION_CLASS}
+      filterAriaLabel="Due date bucket"
+      segments={mapped}
       total={total}
     />
   );

@@ -1,4 +1,5 @@
 import type {
+  TodoStatsDeadlineKey,
   TodoStatsPriorityKey,
   TodoStatsStatusKey,
 } from "../../domain/todo-list-stats";
@@ -25,4 +26,13 @@ export const PRIORITY_DISTRIBUTION_CLASS: Record<TodoStatsPriorityKey, string> =
     priorityMedium: PRIORITY_WORKFLOW_BAR_CLASS.medium,
     priorityHigh: PRIORITY_WORKFLOW_BAR_CLASS.high,
     priorityUrgent: PRIORITY_WORKFLOW_BAR_CLASS.urgent,
+  };
+
+export const DEADLINE_DISTRIBUTION_CLASS: Record<TodoStatsDeadlineKey, string> =
+  {
+    overdue: "bg-[var(--color-red-500)]",
+    dueToday: "bg-[var(--color-yellow-500)]",
+    dueNext7Days: "bg-[var(--color-blue-500)]",
+    dueLater: "bg-[var(--color-slate-500)]",
+    noDueDate: "bg-[var(--color-zinc-500)]",
   };

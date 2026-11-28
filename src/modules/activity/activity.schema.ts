@@ -1,7 +1,10 @@
 import { z } from "zod";
-
 import { PAGE_SIZE_OPTIONS } from "../todo/domain/todo.constants";
 import { todoPrioritySchema, todoStatusSchema } from "../todo/todo.schema";
+import {
+  ACTIVITY_HEATMAP_TAB_DEFAULT,
+  ACTIVITY_HEATMAP_TABS,
+} from "./domain/activity-heatmap-tabs";
 
 export const todoActivityKindSchema = z.enum([
   "created",
@@ -77,3 +80,22 @@ export const activityStatsQuerySchema = z
   .superRefine(activityRangeRefine);
 
 export type ActivityStatsQueryInput = z.infer<typeof activityStatsQuerySchema>;
+
+export const activityHeatmapQuerySchema = z.object({
+  weeks: z.number().int().min(12).max(52).default(52),
+});
+
+export type ActivityHeatmapQueryInput = z.infer<
+  typeof activityHeatmapQuerySchema
+>;
+
+export const activityHeatmapTabSchema = z.enum(ACTIVITY_HEATMAP_TABS);
+
+export const activityHeatmapBoardQuerySchema = z.object({
+  tab: activityHeatmapTabSchema.default(ACTIVITY_HEATMAP_TAB_DEFAULT),
+  weeks: z.number().int().min(12).max(52).default(52),
+});
+
+export type ActivityHeatmapBoardQueryInput = z.infer<
+  typeof activityHeatmapBoardQuerySchema
+>;
