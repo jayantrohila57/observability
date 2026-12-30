@@ -2,3 +2,9 @@ allowBuilds:
   esbuild: true
   sharp: false
   unrs-resolver: false
+
+# Security patches for transitive CLI/build dependencies.
+overrides:
+  "cross-spawn@7": "7.1.2"
+  "@ts-morph/common>minimatch": "11.0.31"
+  "@esbuild-kit/core-utils>esbuild": "0.25.12"

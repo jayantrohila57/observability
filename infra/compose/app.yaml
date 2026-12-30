@@ -19,7 +19,7 @@ services:
 
       LOG_LEVEL: info
 
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/app
+      DATABASE_URL: "postgresql://postgres:${OBSERVABILITY_POSTGRES_PASSWORD:?Run pnpm infra:setup first}@postgres:5432/app"
 
       OTEL_SERVICE_NAME: todo-app-nextjs
       OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
@@ -56,7 +56,7 @@ services:
 
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: "${OBSERVABILITY_POSTGRES_PASSWORD:?Run pnpm infra:setup first}"
       POSTGRES_DB: app
 
     ports:
@@ -231,7 +231,7 @@ services:
 
     environment:
       GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-jayant}
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?Run pnpm infra:setup first}"
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
 
@@ -334,7 +334,7 @@ services:
     container_name: todo-app-postgres-exporter
 
     environment:
-      DATA_SOURCE_NAME: postgresql://postgres:postgres@postgres:5432/app?sslmode=disable
+      DATA_SOURCE_NAME: "postgresql://postgres:${OBSERVABILITY_POSTGRES_PASSWORD:?Run pnpm infra:setup first}@postgres:5432/app?sslmode=disable"
 
     ports:
       - "127.0.0.1:3107:9187"
